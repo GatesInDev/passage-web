@@ -24,6 +24,42 @@ export const ROUTE_SCOPE_TONE: Record<RouteScope, BadgeTone> = {
   INTERNATIONAL: 'info'
 };
 
+/** `TripStatus` — situação da viagem no ciclo de vida. */
+export type TripStatus = 'SCHEDULED' | 'BOARDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELED';
+
+export const TRIP_STATUS_LABEL: Record<TripStatus, string> = {
+  SCHEDULED: 'Agendada',
+  BOARDING: 'Em embarque',
+  IN_PROGRESS: 'Em andamento',
+  COMPLETED: 'Concluída',
+  CANCELED: 'Cancelada'
+};
+
+export const TRIP_STATUS_TONE: Record<TripStatus, BadgeTone> = {
+  SCHEDULED: 'info',
+  BOARDING: 'warning',
+  IN_PROGRESS: 'teal',
+  COMPLETED: 'success',
+  CANCELED: 'neutral'
+};
+
+/**
+ * Próximas situações permitidas a partir de cada uma, como em
+ * `TripStatus.canTransitionTo` da API. Concluída e cancelada são finais.
+ */
+export const TRIP_STATUS_NEXT: Record<TripStatus, readonly TripStatus[]> = {
+  SCHEDULED: ['BOARDING', 'CANCELED'],
+  BOARDING: ['IN_PROGRESS', 'CANCELED'],
+  IN_PROGRESS: ['COMPLETED', 'CANCELED'],
+  COMPLETED: [],
+  CANCELED: []
+};
+
+/** Viagem concluída ou cancelada: a API não aceita mais alterações. */
+export function isFinalTripStatus(status: TripStatus): boolean {
+  return TRIP_STATUS_NEXT[status].length === 0;
+}
+
 /** `SeatPosition` — posição do assento na fileira. */
 export type SeatPosition = 'WINDOW' | 'AISLE' | 'MIDDLE';
 

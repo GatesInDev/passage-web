@@ -1,4 +1,8 @@
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8080/api/v1'
+  /*
+   * Relativo, como em produção: o dev-server repassa /api para o backend
+   * (proxy.conf.json), então o navegador não faz chamada entre origens.
+   */
+  apiUrl: '/api/v1'
 };

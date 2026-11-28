@@ -19,7 +19,9 @@ const EVERYONE: readonly UserRole[] = [
  * perfil — a API responde 403 nesses casos:
  *   - o FLEET_MANAGER só altera a própria empresa;
  *   - o FLEET_MANAGER só altera e remove rotas da própria empresa, e
- *     sempre cadastra rotas nela (o ADMIN informa `companyUuid`).
+ *     sempre cadastra rotas nela (o ADMIN informa `companyUuid`);
+ *   - o FLEET_MANAGER só agenda viagens em rotas da própria empresa, com
+ *     ônibus e motoristas dela.
  */
 export const PERMISSIONS = {
   /** `/users` — todo o cadastro de usuários. */
@@ -36,6 +38,14 @@ export const PERMISSIONS = {
   routeView: EVERYONE,
   /** `POST`, `PUT` e `DELETE /routes` */
   routeManage: ['ADMIN', 'FLEET_MANAGER'],
+
+  /** `GET /trips` e `GET /trips/{id}` — qualquer usuário autenticado. */
+  tripView: EVERYONE,
+  /** `POST`, `PUT` e `DELETE /trips` */
+  tripManage: ['ADMIN', 'FLEET_MANAGER'],
+
+  /** `GET /companies`, `/buses` e `/drivers` — listagens da frota. */
+  fleetView: ['ADMIN', 'FLEET_MANAGER'],
 
   /** `GET /tickets` */
   ticketList: ['ADMIN', 'TICKET_SELLER'],

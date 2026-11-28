@@ -1,0 +1,130 @@
+<app-breadcrumb
+  [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Rotas', link: '/rotas' }, { label: title }]"
+/>
+
+<app-page-header
+  [title]="title"
+  [code]="route()?.code ?? ''"
+  [subtitle]="editing ? 'Altere os dados do trajeto e a situação da rota' : 'Cadastre uma nova linha atendida pela empresa'"
+>
+  <a app-button variant="secondary" routerLink="/rotas">Voltar</a>
+</app-page-header>
+
+@if (loading()) {
+  <div class="flex items-center justify-center gap-2 py-16 text-xs text-zinc-600" role="status">
+    <app-spinner [size]="14" />
+    Carregando rota...
+  </div>
+} @else {
+  <form
+    class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    novalidate
+  >
+    <div class="flex flex-col gap-6 rounded-sm border border-zinc-200 bg-white p-4">
+      <app-form-section title="Identificação" description="Como a linha é reconhecida na operação">
+        <app-text-field
+          label="Código"
+          format="uppercase"
+          mono
+          placeholder="Ex.: FLN-CWB-01"
+          [hint]="editing ? 'O código não pode ser alterado' : 'Único no sistema'"
+          formControlName="code"
+        />
+        <app-text-field
+          class="sm:col-span-2"
+          label="Nome"
+          placeholder="Ex.: Florianópolis x Curitiba (litoral)"
+          formControlName="name"
+        />
+        @if (choosesCompany) {
+          <app-select-field
+            label="Empresa"
+            placeholder="Selecione..."
+            [options]="companyOptions()"
+            formControlName="companyUuid"
+          />
+        }
+      </app-form-section>
+
+      <app-form-section title="Trajeto" description="Origem, destino e abrangência da linha">
+        <app-text-field
+          class="sm:col-span-2 lg:col-span-3"
+          label="Cidade de origem"
+          formControlName="originCity"
+        />
+        <app-select-field
+          label="UF de origem"
+          placeholder="Selecione..."
+          [options]="stateOptions"
+          formControlName="originState"
+        />
+        <app-text-field
+          class="sm:col-span-2 lg:col-span-3"
+          label="Cidade de destino"
+          formControlName="destinationCity"
+        />
+        <app-select-field
+          label="UF de destino"
+          placeholder="Selecione..."
+          [options]="stateOptions"
+          formControlName="destinationState"
+        />
+        <app-select-field
+          label="Tipo"
+          placeholder="Selecione..."
+          [options]="scopeOptions"
+          formControlName="serviceScope"
+        />
+        <app-text-field
+          label="Distância (km)"
+          type="number"
+          min="0"
+          step="0.1"
+          formControlName="distanceKm"
+        />
+        <app-text-field
+          label="Duração estimada (min)"
+          type="number"
+          min="0"
+          step="1"
+          [hint]="durationHint()"
+          formControlName="estimatedDurationMinutes"
+        />
+        <app-text-field
+          label="Órgão regulador"
+          format="uppercase"
+          placeholder="Ex.: ANTT, DETER-SC"
+          formControlName="regulatoryAgency"
+        />
+      </app-form-section>
+
+      @if (editing) {
+        <app-form-section title="Situação" [columns]="1">
+          <app-checkbox formControlName="isActive">
+            Rota ativa — rotas inativas não recebem novas viagens
+          </app-checkbox>
+        </app-form-section>
+      }
+
+      @if (consistencyError()) {
+        <p
+          class="flex items-center gap-2 rounded-sm border border-critical-200 bg-critical-50 px-3 py-2 text-xs
+                 text-critical-700"
+          role="alert"
+        >
+          <app-icon name="alert-circle" [size]="14" />
+          {{ consistencyError() }}
+        </p>
+      }
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <a app-button variant="secondary" routerLink="/rotas">Cancelar</a>
+      <button app-button type="submit" [loading]="saving()">
+        {{ editing ? 'Salvar alterações' : 'Cadastrar rota' }}
+      </button>
+    </div>
+  </form>
+}

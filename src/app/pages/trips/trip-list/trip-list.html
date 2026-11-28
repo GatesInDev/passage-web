@@ -1,0 +1,104 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Viagens' }]" />
+
+<app-page-header title="Viagens" subtitle="Saídas agendadas das rotas, com ônibus, motorista e horários">
+  <a *appHasRole="can.tripManage" app-button routerLink="/viagens/nova">
+    <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
+    Nova Viagem
+  </a>
+</app-page-header>
+
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-60"
+    appearance="filter"
+    label="Código / Rota / Cidade"
+    placeholder="Buscar viagem..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-72"
+    appearance="filter"
+    label="Rota"
+    placeholder="Todas"
+    [options]="routeOptions()"
+    formControlName="routeId"
+  />
+  <app-select-field
+    class="w-40"
+    appearance="filter"
+    label="Situação"
+    placeholder="Todas"
+    [options]="statusOptions"
+    formControlName="status"
+  />
+  <app-text-field class="w-40" appearance="filter" label="Dia da partida" type="date" formControlName="day" />
+</app-filter-panel>
+
+<app-data-table
+  class="flex-1"
+  label="Viagens"
+  [columns]="columns()"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhuma viagem encontrada."
+  emptyHint="Ajuste os filtros ou agende uma nova viagem."
+>
+  <span table-summary>{{ filtered().length }} viagens encontradas</span>
+
+  <ng-template appCell="route" [appCellOf]="visible()" let-row>
+    @if (routeOf(row); as route) {
+      <div class="leading-4">
+        <p class="font-medium">{{ route.code }} · {{ route.name }}</p>
+        <p class="text-[11px] text-brand-600">{{ stretch(route) }}</p>
+      </div>
+    } @else {
+      —
+    }
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="visible()" let-row>
+    <app-badge dot [tone]="statusTone[row.status]">{{ statusLabel[row.status] }}</app-badge>
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      @if (!isFinal(row.status)) {
+        <a
+          app-icon-button
+          icon="pencil"
+          [label]="'Editar viagem ' + row.code"
+          [routerLink]="['/viagens', row.id, 'editar']"
+        ></a>
+        <button
+          app-icon-button
+          type="button"
+          icon="minus-circle"
+          tone="danger"
+          [label]="'Cancelar viagem ' + row.code"
+          (click)="ask('cancel', row)"
+        ></button>
+      }
+      <button
+        app-icon-button
+        type="button"
+        icon="trash"
+        tone="danger"
+        [label]="'Remover viagem ' + row.code"
+        (click)="ask('delete', row)"
+      ></button>
+    </div>
+  </ng-template>
+</app-data-table>
+
+<app-pagination itemLabel="viagens" [pageSize]="pageSize" [total]="filtered().length" [(page)]="page" />
+
+<app-confirm-dialog
+  danger
+  [title]="confirmTitle()"
+  [message]="confirmMessage()"
+  [confirmLabel]="pending()?.kind === 'cancel' ? 'Cancelar viagem' : 'Remover'"
+  cancelLabel="Voltar"
+  [busy]="busy()"
+  [(open)]="confirmOpen"
+  (confirmed)="confirm()"
+/>

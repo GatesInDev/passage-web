@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, roleGuard } from './core/auth/auth.guard';
+import { PERMISSIONS } from './shared';
 
 export const routes: Routes = [
   {
@@ -18,6 +19,48 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     redirectTo: 'painel'
+  },
+  {
+    // Telas internas: barra superior com os módulos e a página abaixo.
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./core/layout/shell').then(m => m.Shell),
+    children: [
+      {
+        path: 'rotas',
+        title: 'Rotas · Passage',
+        loadComponent: () => import('./pages/routes/route-list/route-list').then(m => m.RouteList)
+      },
+      {
+        path: 'rotas/nova',
+        title: 'Nova rota · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.routeManage)],
+        loadComponent: () => import('./pages/routes/route-form/route-form').then(m => m.RouteForm)
+      },
+      {
+        path: 'rotas/:id/editar',
+        title: 'Editar rota · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.routeManage)],
+        loadComponent: () => import('./pages/routes/route-form/route-form').then(m => m.RouteForm)
+      },
+      {
+        path: 'viagens',
+        title: 'Viagens · Passage',
+        loadComponent: () => import('./pages/trips/trip-list/trip-list').then(m => m.TripList)
+      },
+      {
+        path: 'viagens/nova',
+        title: 'Nova viagem · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.tripManage)],
+        loadComponent: () => import('./pages/trips/trip-form/trip-form').then(m => m.TripForm)
+      },
+      {
+        path: 'viagens/:id/editar',
+        title: 'Editar viagem · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.tripManage)],
+        loadComponent: () => import('./pages/trips/trip-form/trip-form').then(m => m.TripForm)
+      }
+    ]
   },
   {
     path: '**',

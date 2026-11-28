@@ -45,6 +45,9 @@ export * from './directives/has-role';
 export * from './pipes/document-pipes';
 export * from './pipes/measure-pipes';
 
+// Utilitários
+export * from './utils/search';
+
 // Regras e vocabulário da Passage API
 export * from './domain/enums';
 export * from './domain/permissions';
