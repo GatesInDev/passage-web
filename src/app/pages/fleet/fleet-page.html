@@ -1,0 +1,197 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: definition().title }]" />
+<app-page-header
+  [title]="
+    resource() === 'companies' || resource() === 'buses' ? 'Frotas & Empresas' : definition().title
+  "
+  subtitle="Gestão de empresas operadoras e frota cadastrada"
+>
+  <button
+    app-button
+    variant="secondary"
+    type="button"
+    [disabled]="loading() || filtered().length === 0"
+    (click)="exportCsv()"
+  >
+    <img src="assets/fleet/export.svg" alt="" /> Exportar CSV
+  </button>
+  @if (canCreate()) {
+    <button app-button type="button" [disabled]="loading() || busy()" (click)="openEditor()">
+      <img src="assets/fleet/plus.svg" alt="" /> {{ definition().createLabel }}
+    </button>
+  }
+</app-page-header>
+@if (resource() === 'companies' || resource() === 'buses') {
+  <nav aria-label="Seções da frota" class="flex border-b border-zinc-200 bg-white text-xs">
+    <a
+      routerLink="/frotas/empresas"
+      class="border-b-2 px-4 py-2"
+      [class.border-brand-600]="resource() === 'companies'"
+      [class.border-transparent]="resource() !== 'companies'"
+      [attr.aria-current]="resource() === 'companies' ? 'page' : null"
+      >Empresas</a
+    >
+    <a
+      routerLink="/frotas/onibus"
+      class="border-b-2 px-4 py-2"
+      [class.border-brand-600]="resource() === 'buses'"
+      [class.border-transparent]="resource() !== 'buses'"
+      [attr.aria-current]="resource() === 'buses' ? 'page' : null"
+      >Ônibus</a
+    >
+  </nav>
+}
+@if (resource() === 'seats') {
+  <a app-button variant="secondary" routerLink="/frotas/onibus" class="self-start m-3"
+    >Voltar aos ônibus</a
+  >
+}
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-64"
+    appearance="filter"
+    label="Buscar"
+    placeholder="Nome, documento ou código..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-36"
+    appearance="filter"
+    label="Status"
+    placeholder="Todos"
+    [options]="statusOptions"
+    formControlName="active"
+  />
+</app-filter-panel>
+@if (error()) {
+  <div role="alert" class="flex items-center gap-3 p-4 text-sm text-red-700">
+    {{ error() }}
+    <button app-button variant="secondary" type="button" (click)="reload()">
+      Tentar novamente
+    </button>
+  </div>
+}
+<app-data-table
+  class="flex-1"
+  [label]="definition().title"
+  [columns]="columns()"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhum registro encontrado."
+  emptyHint="Ajuste os filtros ou cadastre um registro."
+>
+  <span table-summary>{{ filtered().length }} registros encontrados</span>
+  <ng-template appCell="status" [appCellOf]="visible()" let-row
+    ><app-status-badge [active]="row.isActive"
+  /></ng-template>
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      @if (resource() === 'buses') {
+        <a app-button variant="secondary" [routerLink]="['/frotas/onibus', row.id, 'assentos']"
+          >Assentos</a
+        >
+      }
+      <button
+        type="button"
+        class="rounded-sm border border-zinc-200 px-1.5 py-1"
+        aria-label="Consultar registro"
+        [disabled]="busy()"
+        (click)="openEditor(row, true)"
+      >
+        <img src="assets/fleet/view.svg" alt="" />
+      </button>
+      <button
+        type="button"
+        class="rounded-sm border border-zinc-200 px-1.5 py-1"
+        aria-label="Editar registro"
+        [disabled]="busy()"
+        (click)="openEditor(row)"
+      >
+        <img src="assets/fleet/edit.svg" alt="" />
+      </button>
+      @if (canDelete()) {
+        <button
+          type="button"
+          class="rounded-sm border border-zinc-200 px-1.5 py-1"
+          aria-label="Remover registro"
+          [disabled]="busy()"
+          (click)="askRemove(row)"
+        >
+          <img src="assets/fleet/remove.svg" alt="" />
+        </button>
+      }
+    </div>
+  </ng-template>
+</app-data-table>
+<app-pagination [pageSize]="20" [total]="filtered().length" [(page)]="page" />
+<app-modal
+  [title]="
+    readOnly() ? 'Consultar registro' : editing() ? 'Editar registro' : definition().createLabel
+  "
+  [(open)]="editorOpen"
+  [locked]="busy()"
+>
+  @if (editorOpen()) {
+    <form id="fleet-form" [formGroup]="form" (ngSubmit)="save()" class="grid gap-4 sm:grid-cols-2">
+      @for (field of definition().fields; track field.key) {
+        @if (form.contains(field.key) || readOnly()) {
+          @switch (field.type) {
+            @case ('checkbox') {
+              <app-checkbox [formControlName]="field.key">{{ field.label }}</app-checkbox>
+            }
+            @case ('select') {
+              <app-select-field
+                [label]="field.label"
+                [options]="field.options ?? []"
+                placeholder="Selecione"
+                [formControlName]="field.key"
+              />
+            }
+            @default {
+              <app-text-field
+                [label]="field.label"
+                [type]="field.type === 'number' ? 'number' : 'text'"
+                [formControlName]="field.key"
+              />
+            }
+          }
+        }
+      }
+      @if (needsCompany()) {
+        <app-select-field
+          label="Empresa"
+          placeholder="Selecione uma empresa"
+          [options]="companyOptions()"
+          formControlName="companyUuid"
+        />
+      }
+      @if (editing() && resource() !== 'companies') {
+        <app-checkbox formControlName="isActive">Ativo</app-checkbox>
+      }
+    </form>
+  }
+  <ng-container modal-footer>
+    <button
+      app-button
+      variant="secondary"
+      type="button"
+      [disabled]="busy()"
+      (click)="editorOpen.set(false)"
+    >
+      Fechar
+    </button>
+    @if (!readOnly()) {
+      <button app-button type="submit" form="fleet-form" [disabled]="busy()">
+        {{ busy() ? 'Salvando...' : 'Salvar' }}
+      </button>
+    }
+  </ng-container>
+</app-modal>
+<app-confirm-dialog
+  title="Remover registro"
+  message="O registro deixará de aparecer nas listagens. Esta ação precisa ser confirmada."
+  confirmLabel="Remover"
+  danger
+  [(open)]="removeOpen"
+  [busy]="busy()"
+  (confirmed)="remove()"
+/>
