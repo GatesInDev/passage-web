@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { SeatPosition, SeatQuality } from '../../shared';
 
 /** Campos de `CompanyResponse` usados para escolher a empresa. */
 export interface CompanySummary {
@@ -32,6 +33,18 @@ export interface DriverSummary {
   isActive: boolean;
 }
 
+/** Campos de `SeatResponse` usados para escolher a poltrona. */
+export interface SeatSummary {
+  id: string;
+  seatNumber: string;
+  row: number;
+  column: number;
+  position: SeatPosition;
+  quality: SeatQuality;
+  isAccessible: boolean;
+  isActive: boolean;
+}
+
 /**
  * Consultas da frota usadas por outros módulos da interface: a empresa
  * de uma rota e o ônibus e o motorista de uma viagem.
@@ -54,5 +67,16 @@ export class FleetLookupService {
 
   drivers(): Observable<DriverSummary[]> {
     return this.http.get<DriverSummary[]>(`${environment.apiUrl}/drivers`);
+  }
+
+  /**
+   * Poltronas de um ônibus, para a escolha do assento na venda.
+   *
+   * Atenção: a API exige ADMIN ou FLEET_MANAGER também aqui, então o
+   * bilheteiro recebe 403. A tela de venda trata essa recusa e pede o
+   * identificador do assento à mão.
+   */
+  seats(busId: string): Observable<SeatSummary[]> {
+    return this.http.get<SeatSummary[]>(`${environment.apiUrl}/buses/${busId}/seats`);
   }
 }

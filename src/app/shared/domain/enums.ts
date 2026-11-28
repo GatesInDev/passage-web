@@ -78,6 +78,40 @@ export const SEAT_QUALITY_LABEL: Record<SeatQuality, string> = {
   PREMIUM: 'Premium'
 };
 
+/** `FiscalDocumentStatus` — situação do BP-e perante a SEFAZ. */
+export type FiscalDocumentStatus = 'PENDING' | 'AUTHORIZED' | 'REJECTED' | 'CANCELED';
+
+export const FISCAL_STATUS_LABEL: Record<FiscalDocumentStatus, string> = {
+  PENDING: 'Pendente',
+  AUTHORIZED: 'Autorizado',
+  REJECTED: 'Recusado',
+  CANCELED: 'Cancelado'
+};
+
+export const FISCAL_STATUS_TONE: Record<FiscalDocumentStatus, BadgeTone> = {
+  PENDING: 'warning',
+  AUTHORIZED: 'success',
+  REJECTED: 'danger',
+  CANCELED: 'neutral'
+};
+
+/**
+ * Situações que ainda admitem reenvio à SEFAZ, como em
+ * `FiscalDocument.canBeResubmitted` da API. Autorizado já circulou e
+ * cancelado é definitivo.
+ */
+export function canResubmitFiscalDocument(status: FiscalDocumentStatus): boolean {
+  return status === 'PENDING' || status === 'REJECTED';
+}
+
+/** `FiscalEnvironment` — ambiente de emissão. */
+export type FiscalEnvironment = 'PRODUCTION' | 'HOMOLOGATION';
+
+export const FISCAL_ENVIRONMENT_LABEL: Record<FiscalEnvironment, string> = {
+  PRODUCTION: 'Produção',
+  HOMOLOGATION: 'Homologação'
+};
+
 /**
  * Transforma um mapa de rótulos nas opções de um `app-select-field`.
  *
