@@ -7,52 +7,79 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Entrar · Passage',
-    loadComponent: () => import('./pages/login/login').then(m => m.Login)
-  },
-  {
-    path: 'painel',
-    title: 'Painel · Passage',
-    canActivate: [authGuard],
-    loadComponent: () => import('./pages/painel/painel').then(m => m.Painel)
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'painel'
+    redirectTo: 'painel',
   },
   {
     // Telas internas: barra superior com os módulos e a página abaixo.
     path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./core/layout/shell').then(m => m.Shell),
+    loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
+      { path: 'frotas', pathMatch: 'full', redirectTo: 'frotas/empresas' },
+      {
+        path: 'frotas/empresas',
+        canActivate: [roleGuard(...PERMISSIONS.fleetView)],
+        data: { resource: 'companies' },
+        loadComponent: () => import('./pages/fleet/fleet-page').then((m) => m.FleetPage),
+      },
+      {
+        path: 'frotas/onibus',
+        canActivate: [roleGuard(...PERMISSIONS.fleetView)],
+        data: { resource: 'buses' },
+        loadComponent: () => import('./pages/fleet/fleet-page').then((m) => m.FleetPage),
+      },
+      {
+        path: 'motoristas',
+        canActivate: [roleGuard(...PERMISSIONS.fleetView)],
+        data: { resource: 'drivers' },
+        loadComponent: () => import('./pages/fleet/fleet-page').then((m) => m.FleetPage),
+      },
+      {
+        path: 'frotas/onibus/:busId/assentos',
+        canActivate: [roleGuard(...PERMISSIONS.fleetView)],
+        data: { resource: 'seats' },
+        loadComponent: () => import('./pages/fleet/fleet-page').then((m) => m.FleetPage),
+      },
+      {
+        path: 'painel',
+        title: 'Painel · Passage',
+        loadComponent: () => import('./pages/painel/painel').then((m) => m.Painel),
+      },
       {
         path: 'rotas',
         title: 'Rotas · Passage',
-        loadComponent: () => import('./pages/routes/route-list/route-list').then(m => m.RouteList)
+        loadComponent: () =>
+          import('./pages/routes/route-list/route-list').then((m) => m.RouteList),
       },
       {
         path: 'rotas/nova',
         title: 'Nova rota · Passage',
         canActivate: [roleGuard(...PERMISSIONS.routeManage)],
-        loadComponent: () => import('./pages/routes/route-form/route-form').then(m => m.RouteForm)
+        loadComponent: () =>
+          import('./pages/routes/route-form/route-form').then((m) => m.RouteForm),
       },
       {
         path: 'rotas/:id/editar',
         title: 'Editar rota · Passage',
         canActivate: [roleGuard(...PERMISSIONS.routeManage)],
-        loadComponent: () => import('./pages/routes/route-form/route-form').then(m => m.RouteForm)
+        loadComponent: () =>
+          import('./pages/routes/route-form/route-form').then((m) => m.RouteForm),
       },
       {
         path: 'viagens',
         title: 'Viagens · Passage',
-        loadComponent: () => import('./pages/trips/trip-list/trip-list').then(m => m.TripList)
+        loadComponent: () => import('./pages/trips/trip-list/trip-list').then((m) => m.TripList),
       },
       {
         path: 'viagens/nova',
         title: 'Nova viagem · Passage',
         canActivate: [roleGuard(...PERMISSIONS.tripManage)],
-        loadComponent: () => import('./pages/trips/trip-form/trip-form').then(m => m.TripForm)
+        loadComponent: () => import('./pages/trips/trip-form/trip-form').then((m) => m.TripForm),
       },
       {
         path: 'viagens/:id/editar',
@@ -111,6 +138,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'painel'
-  }
+    redirectTo: 'painel',
+  },
 ];

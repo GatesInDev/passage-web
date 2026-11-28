@@ -27,7 +27,7 @@ import { AuthService } from '../auth/auth.service';
     <main class="flex flex-1 flex-col">
       <router-outlet />
     </main>
-  `
+  `,
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
@@ -35,6 +35,8 @@ export class Shell {
 
   protected readonly modules: readonly NavItem[] = [
     { label: 'Painel', link: '/painel', exact: true },
+    { label: 'Frotas & Empresas', link: '/frotas', roles: PERMISSIONS.fleetView },
+    { label: 'Motoristas', link: '/motoristas', roles: PERMISSIONS.fleetView },
     { label: 'Rotas', link: '/rotas', roles: PERMISSIONS.routeView },
     { label: 'Viagens', link: '/viagens', roles: PERMISSIONS.tripView },
     { label: 'Passagens', link: '/passagens', roles: PERMISSIONS.ticketList },
