@@ -1,0 +1,109 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Passage', link: '/painel' },
+    { label: 'Passagens', link: '/passagens' },
+    { label: editing ? 'Alterar' : 'Vender' }
+  ]"
+/>
+
+<app-page-header
+  [title]="editing ? 'Alterar passagem' : 'Vender passagem'"
+  [subtitle]="
+    editing
+      ? 'O valor e o horário acompanham a viagem escolhida'
+      : 'Escolha a viagem e a poltrona, e informe o passageiro'
+  "
+  [code]="ticket()?.code ?? ''"
+/>
+
+@if (loading()) {
+  <div class="flex flex-1 items-center justify-center py-16">
+    <app-spinner />
+  </div>
+} @else {
+  <form class="flex flex-1 flex-col gap-4 pb-6" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <app-form-section title="Viagem">
+      <app-select-field
+        class="sm:col-span-2"
+        label="Viagem"
+        placeholder="Selecione a saída..."
+        hint="Somente viagens agendadas ou em embarque aceitam venda."
+        [options]="tripOptions()"
+        formControlName="tripId"
+      />
+
+      @if (trip(); as selected) {
+        <!-- Valor e horário não são digitados: a API os lê da viagem. -->
+        <div class="sm:col-span-2 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-sm bg-panel px-3 py-2.5">
+          <div>
+            <p class="text-[11px] uppercase tracking-wide text-zinc-500">Partida</p>
+            <p class="text-sm font-medium">{{ formatTripDateTime(selected.departureTime) }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wide text-zinc-500">Valor</p>
+            <p class="text-sm font-medium tabular-nums">{{ formatPrice(selected.price) }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wide text-zinc-500">Situação</p>
+            <app-badge dot tone="info">{{ tripStatusLabel[selected.status] }}</app-badge>
+          </div>
+        </div>
+      }
+    </app-form-section>
+
+    <app-form-section title="Poltrona">
+      @if (seatsUnavailable()) {
+        <!-- Perfil sem acesso à frota: o assento é informado pelo identificador. -->
+        <app-text-field
+          class="sm:col-span-2"
+          label="Identificador do assento"
+          placeholder="00000000-0000-0000-0000-000000000000"
+          hint="Seu perfil não consulta o mapa de poltronas. Informe o identificador do assento."
+          mono
+          formControlName="seatId"
+        />
+      } @else if (loadingSeats()) {
+        <div class="sm:col-span-2 flex items-center gap-2 py-2 text-sm text-zinc-500">
+          <app-spinner [size]="16" />
+          Carregando poltronas do ônibus...
+        </div>
+      } @else {
+        <app-select-field
+          class="sm:col-span-2"
+          label="Poltrona"
+          [placeholder]="trip() ? 'Selecione a poltrona...' : 'Escolha a viagem primeiro'"
+          hint="A poltrona precisa ser do ônibus desta viagem."
+          [options]="seatOptions()"
+          [disabled]="!trip()"
+          formControlName="seatId"
+        />
+      }
+    </app-form-section>
+
+    <app-form-section title="Passageiro">
+      <app-text-field
+        class="sm:col-span-2"
+        label="Nome completo"
+        placeholder="Nome do passageiro"
+        formControlName="passengerName"
+      />
+      <app-text-field label="CPF" format="cpf" formControlName="passengerDocument" />
+
+      @if (!editing) {
+        <app-text-field
+          label="Código da passagem"
+          hint="Identificação do bilhete; não muda depois da emissão."
+          mono
+          formControlName="code"
+        />
+      }
+    </app-form-section>
+
+    <div class="flex justify-end gap-2">
+      <a app-button variant="secondary" routerLink="/passagens">Cancelar</a>
+      <button app-button type="submit" [loading]="saving()">
+        {{ editing ? 'Salvar alterações' : 'Emitir passagem' }}
+      </button>
+    </div>
+  </form>
+}

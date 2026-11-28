@@ -1,0 +1,113 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Passage', link: '/painel' },
+    { label: 'Documentos fiscais', link: '/documentos-fiscais' },
+    { label: document() ? documentNumber(document()!) : 'Documento' }
+  ]"
+/>
+
+@if (loading()) {
+  <div class="flex flex-1 items-center justify-center py-16">
+    <app-spinner />
+  </div>
+} @else if (document(); as fiscal) {
+  <app-page-header
+    title="Bilhete de Passagem Eletrônico"
+    [subtitle]="'Modelo ' + fiscal.model + ' · ' + environmentLabel[fiscal.environment]"
+    [code]="documentNumber(fiscal)"
+  >
+    @if (canRetry(fiscal.status)) {
+      <button *appHasRole="can.fiscalRetry" app-button variant="secondary" type="button" (click)="ask('retry')">
+        <app-icon name="clock" [size]="13" [strokeWidth]="2.5" />
+        Reenviar à SEFAZ
+      </button>
+    }
+
+    @if (fiscal.status === 'AUTHORIZED') {
+      <button *appHasRole="can.fiscalCancel" app-button variant="danger" type="button" (click)="ask('cancel')">
+        <app-icon name="minus-circle" [size]="13" [strokeWidth]="2.5" />
+        Cancelar documento
+      </button>
+    }
+  </app-page-header>
+
+  <div class="flex flex-1 flex-col gap-4 pb-6">
+    <!-- Situação e retorno da SEFAZ -->
+    <section class="rounded-sm border border-zinc-200 bg-white">
+      <header class="flex items-center justify-between border-b border-zinc-200 bg-panel px-4 py-2.5">
+        <h2 class="text-sm font-semibold">Autorização</h2>
+        <app-badge dot [tone]="statusTone[fiscal.status]">{{ statusLabel[fiscal.status] }}</app-badge>
+      </header>
+
+      <dl class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Chave de acesso</dt>
+          <dd class="font-mono text-sm break-all">{{ formatAccessKey(fiscal.accessKey) }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Protocolo</dt>
+          <dd class="font-mono text-sm">{{ fiscal.protocol ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Autorizado em</dt>
+          <dd class="text-sm">
+            {{ fiscal.authorizedAt ? formatDateTime(fiscal.authorizedAt) : '—' }}
+          </dd>
+        </div>
+
+        @if (fiscal.canceledAt) {
+          <div>
+            <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Cancelado em</dt>
+            <dd class="text-sm">{{ formatDateTime(fiscal.canceledAt) }}</dd>
+          </div>
+        }
+
+        @if (fiscal.rejectionReason) {
+          <div class="sm:col-span-2 rounded-sm bg-critical-50 px-3 py-2">
+            <dt class="text-[11px] uppercase tracking-wide text-critical-700">Motivo da recusa</dt>
+            <dd class="text-sm text-critical-800">{{ fiscal.rejectionReason }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <!-- Conteúdo do bilhete -->
+    <section class="rounded-sm border border-zinc-200 bg-white">
+      <header class="border-b border-zinc-200 bg-panel px-4 py-2.5">
+        <h2 class="text-sm font-semibold">Passagem</h2>
+      </header>
+
+      <dl class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-3">
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Passageiro</dt>
+          <dd class="text-sm font-medium">{{ fiscal.passengerName }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">CPF</dt>
+          <dd class="font-mono text-sm">{{ fiscal.passengerDocument }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Valor total</dt>
+          <dd class="text-sm font-medium tabular-nums">{{ formatPrice(fiscal.amount) }}</dd>
+        </div>
+      </dl>
+
+      <footer class="border-t border-zinc-200 px-4 py-2.5">
+        <a app-button variant="ghost" size="sm" [routerLink]="['/passagens', fiscal.ticketId]">
+          Abrir passagem de origem
+        </a>
+      </footer>
+    </section>
+  </div>
+
+  <app-confirm-dialog
+    [danger]="pending() === 'cancel'"
+    [title]="confirmTitle()"
+    [message]="confirmMessage()"
+    [confirmLabel]="pending() === 'cancel' ? 'Cancelar documento' : 'Reenviar'"
+    cancelLabel="Voltar"
+    [busy]="busy()"
+    [(open)]="confirmOpen"
+    (confirmed)="confirm()"
+  />
+}

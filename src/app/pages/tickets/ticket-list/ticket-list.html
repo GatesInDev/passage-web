@@ -1,0 +1,106 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Passagens' }]" />
+
+<app-page-header title="Passagens" subtitle="Bilhetes vendidos, por viagem e poltrona">
+  <a *appHasRole="can.ticketSell" app-button routerLink="/passagens/nova">
+    <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
+    Vender Passagem
+  </a>
+</app-page-header>
+
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-64"
+    appearance="filter"
+    label="Código / Passageiro / CPF"
+    placeholder="Buscar passagem..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-56"
+    appearance="filter"
+    label="Viagem"
+    placeholder="Todas"
+    [options]="tripOptions()"
+    formControlName="tripId"
+  />
+  <app-select-field
+    class="w-40"
+    appearance="filter"
+    label="Situação"
+    placeholder="Todas"
+    [options]="statusOptions"
+    formControlName="status"
+  />
+</app-filter-panel>
+
+<app-data-table
+  class="flex-1"
+  label="Passagens"
+  [columns]="columns"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhuma passagem encontrada."
+  emptyHint="Ajuste os filtros ou venda uma passagem nova."
+>
+  <span table-summary>{{ filtered().length }} passagens encontradas</span>
+
+  <ng-template appCell="trip" [appCellOf]="visible()" let-row>
+    @if (tripOf(row); as trip) {
+      <div class="leading-4">
+        <p class="font-medium">{{ trip.code }}</p>
+        <p class="text-[11px] text-brand-600">{{ formatDateTime(row.departureDateTime) }}</p>
+      </div>
+    } @else {
+      <span class="text-zinc-400">{{ formatDateTime(row.departureDateTime) }}</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="seat" [appCellOf]="visible()" let-row>
+    <app-badge variant="tag" tone="sky" mono>{{ row.seatId.slice(0, 8) }}</app-badge>
+  </ng-template>
+
+  <ng-template appCell="price" [appCellOf]="visible()" let-row>
+    <span class="tabular-nums">{{ formatPrice(row.price) }}</span>
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="visible()" let-row>
+    <app-status-badge feminine [active]="row.isActive" />
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      <a
+        app-icon-button
+        icon="eye"
+        [label]="'Abrir passagem ' + row.code"
+        [routerLink]="['/passagens', row.id]"
+      ></a>
+      <button
+        *appHasRole="can.ticketCancel"
+        app-icon-button
+        type="button"
+        icon="minus-circle"
+        tone="danger"
+        [label]="'Cancelar passagem ' + row.code"
+        (click)="ask(row)"
+      ></button>
+    </div>
+  </ng-template>
+</app-data-table>
+
+<app-pagination itemLabel="passagens" [pageSize]="pageSize" [total]="filtered().length" [(page)]="page" />
+
+<app-confirm-dialog
+  danger
+  title="Cancelar passagem"
+  [message]="
+    'A passagem ' +
+    (removing()?.code ?? '') +
+    ' deixa de valer e a poltrona volta a ficar livre. O registro é mantido para auditoria.'
+  "
+  confirmLabel="Cancelar passagem"
+  cancelLabel="Voltar"
+  [busy]="busy()"
+  [(open)]="confirmOpen"
+  (confirmed)="confirm()"
+/>
