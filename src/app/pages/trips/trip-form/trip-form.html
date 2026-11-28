@@ -1,0 +1,110 @@
+<app-breadcrumb
+  [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Viagens', link: '/viagens' }, { label: title }]"
+/>
+
+<app-page-header
+  [title]="title"
+  [code]="trip()?.code ?? ''"
+  [subtitle]="editing ? 'Altere a escala, os horários, o preço e a situação da viagem' : 'Agende uma saída de uma rota, com ônibus, motorista e horários'"
+>
+  @if (trip(); as current) {
+    <app-badge dot [tone]="statusTone[current.status]">{{ statusLabel[current.status] }}</app-badge>
+  }
+  <a app-button variant="secondary" routerLink="/viagens">Voltar</a>
+</app-page-header>
+
+@if (loading()) {
+  <div class="flex items-center justify-center gap-2 py-16 text-xs text-zinc-600" role="status">
+    <app-spinner [size]="14" />
+    Carregando dados da viagem...
+  </div>
+} @else {
+  <form
+    class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    novalidate
+  >
+    @if (finished()) {
+      <p class="rounded-sm border border-zinc-300 bg-zinc-100 px-3 py-2 text-xs text-zinc-700" role="status">
+        Esta viagem está {{ statusLabel[trip()!.status].toLowerCase() }} e não aceita mais alterações.
+      </p>
+    }
+
+    <div class="flex flex-col gap-6 rounded-sm border border-zinc-200 bg-white p-4">
+      <app-form-section title="Rota" description="A viagem é uma saída da rota e pertence à mesma empresa">
+        <app-text-field
+          label="Código"
+          format="uppercase"
+          mono
+          placeholder="Ex.: FLN-CWB-0512-08"
+          [hint]="editing ? 'O código não pode ser alterado' : 'Único no sistema'"
+          formControlName="code"
+        />
+        <app-select-field
+          class="sm:col-span-2 lg:col-span-3"
+          label="Rota"
+          placeholder="Selecione..."
+          [hint]="editing ? 'A rota não pode ser alterada' : routeHint()"
+          [options]="routeOptions()"
+          formControlName="routeId"
+        />
+      </app-form-section>
+
+      <app-form-section title="Escala" description="Ônibus e motorista ativos da empresa da rota" [columns]="2">
+        <app-select-field
+          label="Ônibus"
+          [placeholder]="selectedRoute() ? 'Selecione...' : 'Escolha a rota primeiro'"
+          [options]="busOptions()"
+          formControlName="busId"
+        />
+        <app-select-field
+          label="Motorista"
+          [placeholder]="selectedRoute() ? 'Selecione...' : 'Escolha a rota primeiro'"
+          [options]="driverOptions()"
+          formControlName="driverId"
+        />
+      </app-form-section>
+
+      <app-form-section title="Horários e preço" description="Horários no fuso do seu computador">
+        <app-text-field
+          label="Partida"
+          type="datetime-local"
+          [messages]="fieldMessages"
+          formControlName="departureTime"
+        />
+        <app-text-field
+          label="Chegada prevista"
+          type="datetime-local"
+          [hint]="editing ? '' : 'Sugerida pela duração da rota'"
+          [messages]="fieldMessages"
+          formControlName="arrivalTime"
+        />
+        <app-text-field
+          label="Preço base (R$)"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="price"
+        />
+        @if (editing) {
+          <app-select-field
+            label="Situação"
+            hint="Cancelar ignora as demais alterações"
+            [options]="statusOptions()"
+            formControlName="status"
+          />
+        }
+      </app-form-section>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <a app-button variant="secondary" routerLink="/viagens">{{ finished() ? 'Voltar' : 'Cancelar' }}</a>
+      @if (!finished()) {
+        <button app-button type="submit" [loading]="saving()">
+          {{ editing ? 'Salvar alterações' : 'Agendar viagem' }}
+        </button>
+      }
+    </div>
+  </form>
+}

@@ -1,0 +1,120 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Rotas' }]" />
+
+<app-page-header title="Rotas" subtitle="Gestão de linhas e horários de operação">
+  <button app-button variant="secondary" type="button" [disabled]="filtered().length === 0" (click)="exportCsv()">
+    Exportar CSV
+  </button>
+  <a *appHasRole="can.routeManage" app-button routerLink="/rotas/nova">
+    <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
+    Nova Rota
+  </a>
+</app-page-header>
+
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-52"
+    appearance="filter"
+    label="Código / Origem / Destino"
+    placeholder="Buscar rota..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-36"
+    appearance="filter"
+    label="Status"
+    placeholder="Todos"
+    [options]="statusOptions"
+    formControlName="active"
+  />
+  <app-select-field
+    class="w-40"
+    appearance="filter"
+    label="Tipo"
+    placeholder="Todos"
+    [options]="scopeOptions"
+    formControlName="scope"
+  />
+  @if (filtersByCompany) {
+    <app-select-field
+      class="w-48"
+      appearance="filter"
+      label="Empresa"
+      placeholder="Todas"
+      [options]="companyOptions()"
+      formControlName="companyUuid"
+    />
+  }
+</app-filter-panel>
+
+<app-data-table
+  class="flex-1"
+  label="Rotas"
+  [columns]="columns"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhuma rota encontrada."
+  emptyHint="Ajuste os filtros ou cadastre uma nova rota."
+>
+  <span table-summary>{{ filtered().length }} rotas encontradas</span>
+
+  <ng-template appCell="description" [appCellOf]="visible()" let-row>
+    <div class="leading-4">
+      <p class="font-medium">{{ row.name }}</p>
+      <p class="text-[11px] text-brand-600">{{ stretch(row) }}</p>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="serviceScope" [appCellOf]="visible()" let-row>
+    <app-badge variant="tag" [tone]="scopeTone[row.serviceScope]">
+      {{ scopeLabel[row.serviceScope] }}
+    </app-badge>
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="visible()" let-row>
+    <app-status-badge feminine [active]="row.isActive" />
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      <a
+        app-icon-button
+        icon="clock"
+        [label]="'Ver viagens da rota ' + row.code"
+        routerLink="/viagens"
+        [queryParams]="{ rota: row.id }"
+      ></a>
+      <ng-container *appHasRole="can.routeManage">
+        <a
+          app-icon-button
+          icon="pencil"
+          [label]="'Editar rota ' + row.code"
+          [routerLink]="['/rotas', row.id, 'editar']"
+        ></a>
+        <button
+          app-icon-button
+          type="button"
+          icon="minus-circle"
+          tone="danger"
+          [label]="'Remover rota ' + row.code"
+          (click)="askRemove(row)"
+        ></button>
+      </ng-container>
+    </div>
+  </ng-template>
+</app-data-table>
+
+<app-pagination itemLabel="rotas" [pageSize]="pageSize" [total]="filtered().length" [(page)]="page" />
+
+<app-confirm-dialog
+  title="Remover rota"
+  confirmLabel="Remover"
+  danger
+  [message]="
+    'A rota ' +
+    (removing()?.code ?? '') +
+    ' será desativada e deixará de aparecer nas listagens. O registro continua guardado no sistema.'
+  "
+  [busy]="deleting()"
+  [(open)]="removeOpen"
+  (confirmed)="remove()"
+/>
