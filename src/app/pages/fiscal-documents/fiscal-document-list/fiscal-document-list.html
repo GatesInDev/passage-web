@@ -1,0 +1,108 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Documentos fiscais' }]" />
+
+<app-page-header
+  title="Documentos fiscais"
+  subtitle="BP-e emitidos para as passagens vendidas, em ambiente de homologação"
+/>
+
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-72"
+    appearance="filter"
+    label="Número / Passageiro / Chave"
+    placeholder="Buscar documento..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-44"
+    appearance="filter"
+    label="Situação"
+    placeholder="Todas"
+    [options]="statusOptions"
+    formControlName="status"
+  />
+</app-filter-panel>
+
+<app-data-table
+  class="flex-1"
+  label="Documentos fiscais"
+  [columns]="columns"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhum documento encontrado."
+  emptyHint="Os documentos são emitidos automaticamente após cada venda."
+>
+  <span table-summary>{{ filtered().length }} documentos encontrados</span>
+
+  <ng-template appCell="number" [appCellOf]="visible()" let-row>
+    {{ documentNumber(row) }}
+  </ng-template>
+
+  <ng-template appCell="accessKey" [appCellOf]="visible()" let-row>
+    @if (row.accessKey) {
+      <span class="font-mono text-[11px] text-zinc-600">{{ row.accessKey }}</span>
+    } @else {
+      <span class="text-zinc-400">Aguardando autorização</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="amount" [appCellOf]="visible()" let-row>
+    <span class="tabular-nums">{{ formatPrice(row.amount) }}</span>
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="visible()" let-row>
+    <app-badge dot [tone]="statusTone[row.status]">{{ statusLabel[row.status] }}</app-badge>
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      <a
+        app-icon-button
+        icon="eye"
+        [label]="'Abrir documento ' + documentNumber(row)"
+        [routerLink]="['/documentos-fiscais', row.id]"
+      ></a>
+
+      @if (canRetry(row.status)) {
+        <button
+          *appHasRole="can.fiscalRetry"
+          app-icon-button
+          type="button"
+          icon="clock"
+          [label]="'Reenviar documento ' + documentNumber(row)"
+          (click)="ask('retry', row)"
+        ></button>
+      }
+
+      @if (row.status === 'AUTHORIZED') {
+        <button
+          *appHasRole="can.fiscalCancel"
+          app-icon-button
+          type="button"
+          icon="minus-circle"
+          tone="danger"
+          [label]="'Cancelar documento ' + documentNumber(row)"
+          (click)="ask('cancel', row)"
+        ></button>
+      }
+    </div>
+  </ng-template>
+</app-data-table>
+
+<app-pagination
+  itemLabel="documentos"
+  [pageSize]="pageSize"
+  [total]="filtered().length"
+  [(page)]="page"
+/>
+
+<app-confirm-dialog
+  [danger]="pending()?.kind === 'cancel'"
+  [title]="confirmTitle()"
+  [message]="confirmMessage()"
+  [confirmLabel]="pending()?.kind === 'cancel' ? 'Cancelar documento' : 'Reenviar'"
+  cancelLabel="Voltar"
+  [busy]="busy()"
+  [(open)]="confirmOpen"
+  (confirmed)="confirm()"
+/>

@@ -1,0 +1,131 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Passage', link: '/painel' },
+    { label: 'Passagens', link: '/passagens' },
+    { label: ticket()?.code ?? 'Passagem' }
+  ]"
+/>
+
+@if (loading()) {
+  <div class="flex flex-1 items-center justify-center py-16">
+    <app-spinner />
+  </div>
+} @else if (ticket(); as current) {
+  <app-page-header title="Passagem" [subtitle]="current.passengerName" [code]="current.code">
+    <a
+      *appHasRole="can.ticketSell"
+      app-button
+      variant="secondary"
+      [routerLink]="['/passagens', current.id, 'editar']"
+    >
+      <app-icon name="pencil" [size]="13" [strokeWidth]="2.5" />
+      Alterar
+    </a>
+    <button *appHasRole="can.ticketCancel" app-button variant="danger" type="button" (click)="ask()">
+      <app-icon name="minus-circle" [size]="13" [strokeWidth]="2.5" />
+      Cancelar passagem
+    </button>
+  </app-page-header>
+
+  <div class="flex flex-1 flex-col gap-4 pb-6">
+    <!-- Dados do bilhete -->
+    <section class="rounded-sm border border-zinc-200 bg-white">
+      <header class="flex items-center justify-between border-b border-zinc-200 bg-panel px-4 py-2.5">
+        <h2 class="text-sm font-semibold">Bilhete</h2>
+        <app-status-badge feminine [active]="current.isActive" />
+      </header>
+
+      <dl class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-3">
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Passageiro</dt>
+          <dd class="text-sm font-medium">{{ current.passengerName }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">CPF</dt>
+          <dd class="font-mono text-sm">{{ current.passengerDocument }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Valor pago</dt>
+          <dd class="text-sm font-medium tabular-nums">{{ formatPrice(current.price) }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Partida</dt>
+          <dd class="text-sm">{{ formatDateTime(current.departureDateTime) }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Viagem</dt>
+          <dd class="text-sm">
+            @if (trip(); as selected) {
+              <a class="text-brand-600 hover:underline" [routerLink]="['/viagens', selected.id, 'editar']">
+                {{ selected.code }}
+              </a>
+            } @else {
+              <span class="font-mono text-xs text-zinc-500">{{ current.tripId }}</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Poltrona</dt>
+          <dd class="font-mono text-xs text-zinc-600">{{ current.seatId }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Documento fiscal gerado pela venda -->
+    <section class="rounded-sm border border-zinc-200 bg-white">
+      <header class="flex items-center justify-between border-b border-zinc-200 bg-panel px-4 py-2.5">
+        <h2 class="text-sm font-semibold">Documento fiscal</h2>
+
+        @if (document(); as fiscal) {
+          <app-badge dot [tone]="fiscalTone[fiscal.status]">{{ fiscalLabel[fiscal.status] }}</app-badge>
+        }
+      </header>
+
+      @if (document(); as fiscal) {
+        <dl class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Chave de acesso</dt>
+            <dd class="font-mono text-xs break-all">{{ fiscal.accessKey ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] uppercase tracking-wide text-zinc-500">Protocolo</dt>
+            <dd class="font-mono text-xs">{{ fiscal.protocol ?? '—' }}</dd>
+          </div>
+
+          @if (fiscal.rejectionReason) {
+            <div class="sm:col-span-3 rounded-sm bg-critical-50 px-3 py-2">
+              <dt class="text-[11px] uppercase tracking-wide text-critical-700">Motivo da recusa</dt>
+              <dd class="text-sm text-critical-800">{{ fiscal.rejectionReason }}</dd>
+            </div>
+          }
+        </dl>
+
+        <footer class="border-t border-zinc-200 px-4 py-2.5">
+          <a app-button variant="ghost" size="sm" [routerLink]="['/documentos-fiscais', fiscal.id]">
+            Abrir documento
+          </a>
+        </footer>
+      } @else {
+        <p class="px-4 py-6 text-sm text-zinc-500">
+          O documento é emitido logo após a venda, fora dela. Se a passagem acabou de ser emitida,
+          atualize em instantes.
+        </p>
+      }
+    </section>
+  </div>
+
+  <app-confirm-dialog
+    danger
+    title="Cancelar passagem"
+    [message]="
+      'A passagem ' +
+      current.code +
+      ' deixa de valer e a poltrona volta a ficar livre. O registro é mantido para auditoria.'
+    "
+    confirmLabel="Cancelar passagem"
+    cancelLabel="Voltar"
+    [busy]="busy()"
+    [(open)]="confirmOpen"
+    (confirmed)="cancel()"
+  />
+}

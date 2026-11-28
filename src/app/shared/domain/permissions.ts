@@ -54,7 +54,16 @@ export const PERMISSIONS = {
   /** `POST /tickets` e `PUT /tickets/{id}` */
   ticketSell: ['ADMIN', 'TICKET_SELLER'],
   /** `DELETE /tickets/{id}` */
-  ticketCancel: ['ADMIN']
+  ticketCancel: ['ADMIN'],
+
+  /** `GET /fiscal-documents` */
+  fiscalList: ['ADMIN', 'TICKET_SELLER'],
+  /** `GET /fiscal-documents/{id}` — o fiscal confere o bilhete no embarque. */
+  fiscalView: ['ADMIN', 'TICKET_SELLER', 'INSPECTOR'],
+  /** `POST /fiscal-documents/{id}/retry` */
+  fiscalRetry: ['ADMIN', 'TICKET_SELLER'],
+  /** `POST /fiscal-documents/{id}/cancel` */
+  fiscalCancel: ['ADMIN']
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

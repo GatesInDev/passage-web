@@ -85,9 +85,56 @@ export const routes: Routes = [
         path: 'viagens/:id/editar',
         title: 'Editar viagem · Passage',
         canActivate: [roleGuard(...PERMISSIONS.tripManage)],
-        loadComponent: () => import('./pages/trips/trip-form/trip-form').then((m) => m.TripForm),
+        loadComponent: () => import('./pages/trips/trip-form/trip-form').then(m => m.TripForm)
       },
-    ],
+      {
+        path: 'passagens',
+        title: 'Passagens · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.ticketList)],
+        loadComponent: () =>
+          import('./pages/tickets/ticket-list/ticket-list').then(m => m.TicketList)
+      },
+      {
+        path: 'passagens/nova',
+        title: 'Vender passagem · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.ticketSell)],
+        loadComponent: () =>
+          import('./pages/tickets/ticket-form/ticket-form').then(m => m.TicketForm)
+      },
+      {
+        path: 'passagens/:id/editar',
+        title: 'Alterar passagem · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.ticketSell)],
+        loadComponent: () =>
+          import('./pages/tickets/ticket-form/ticket-form').then(m => m.TicketForm)
+      },
+      {
+        // O fiscal também consulta, para validar o embarque.
+        path: 'passagens/:id',
+        title: 'Passagem · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.ticketView)],
+        loadComponent: () =>
+          import('./pages/tickets/ticket-detail/ticket-detail').then(m => m.TicketDetail)
+      },
+      {
+        path: 'documentos-fiscais',
+        title: 'Documentos fiscais · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.fiscalList)],
+        loadComponent: () =>
+          import('./pages/fiscal-documents/fiscal-document-list/fiscal-document-list').then(
+            m => m.FiscalDocumentList
+          )
+      },
+      {
+        path: 'documentos-fiscais/:id',
+        title: 'Documento fiscal · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.fiscalView)],
+        loadComponent: () =>
+          import('./pages/fiscal-documents/fiscal-document-detail/fiscal-document-detail').then(
+            m => m.FiscalDocumentDetail
+          )
+      }
+    ]
   },
   {
     path: '**',
