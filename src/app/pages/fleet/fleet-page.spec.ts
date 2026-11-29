@@ -24,40 +24,43 @@ describe('FleetPage', () => {
     const fixture = TestBed.createComponent(FleetPage);
     const http = TestBed.inject(HttpTestingController);
     http.match(`${environment.apiUrl}/${resource}`).forEach((request) => request.flush([]));
-    http.match(`${environment.apiUrl}/companies`).forEach((request) => request.flush([]));
+    http.expectNone(`${environment.apiUrl}/companies`);
     await fixture.whenStable();
     http.verify();
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('opens the administrator bus form only after its controls exist', async () => {
-    const { fixture, element } = await setup(true);
+  it.each([
+    ['buses', 'Novo Ônibus'],
+    ['drivers', 'Novo Motorista'],
+  ])('opens the administrator %s form without company selection', async (resource, label) => {
+    const { fixture, element } = await setup(true, resource);
     expect(element.querySelector('#fleet-form')).toBeNull();
     const create = Array.from(element.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Novo Ônibus'),
+      button.textContent?.includes(label),
     )!;
     create.click();
     await fixture.whenStable();
-    expect(element.querySelector('[formcontrolname="companyUuid"]')).not.toBeNull();
+    expect(element.querySelector('[formcontrolname="companyUuid"]')).toBeNull();
     expect(element.querySelector('#fleet-form')).not.toBeNull();
   });
 
-  it('does not offer company selection to a fleet manager', async () => {
-    const { fixture, element } = await setup(false);
+  it.each([
+    ['buses', 'Novo Ônibus'],
+    ['drivers', 'Novo Motorista'],
+  ])('does not offer company selection to a manager creating %s', async (resource, label) => {
+    const { fixture, element } = await setup(false, resource);
     Array.from(element.querySelectorAll('button'))
-      .find((button) => button.textContent?.includes('Novo Ônibus'))!
+      .find((button) => button.textContent?.includes(label))!
       .click();
     await fixture.whenStable();
     expect(element.querySelector('#fleet-form')).not.toBeNull();
     expect(element.querySelector('[formcontrolname="companyUuid"]')).toBeNull();
   });
 
-  it('does not offer company creation to a fleet manager', async () => {
-    const { element } = await setup(false, 'companies');
-    expect(
-      Array.from(element.querySelectorAll('button')).some((button) =>
-        button.textContent?.includes('Nova Empresa'),
-      ),
-    ).toBe(false);
+  it('does not offer company navigation or creation to an administrator', async () => {
+    const { element } = await setup(true);
+    expect(element.textContent).not.toContain('Nova Empresa');
+    expect(element.querySelector('a[href="/frotas/empresas"]')).toBeNull();
   });
 });

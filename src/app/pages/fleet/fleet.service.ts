@@ -19,9 +19,7 @@ export class FleetService {
   ) {
     const url = this.url(resource, busId);
     if (id === null) return this.http.post<FleetRecord>(url, payload);
-    return resource === 'companies'
-      ? this.http.patch<FleetRecord>(`${url}/${id}`, payload)
-      : this.http.put<FleetRecord>(`${url}/${id}`, payload);
+    return this.http.put<FleetRecord>(`${url}/${id}`, payload);
   }
 
   delete(resource: FleetResource, id: string, busId: string | null) {
