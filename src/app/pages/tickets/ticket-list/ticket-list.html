@@ -55,6 +55,20 @@
     }
   </ng-template>
 
+  <!--
+    Situação da viagem, não da passagem: ela muda sozinha conforme o
+    ônibus sai e chega, e é o que diz se o embarque já passou.
+  -->
+  <ng-template appCell="tripStatus" [appCellOf]="visible()" let-row>
+    @if (tripOf(row); as trip) {
+      <app-badge dot [tone]="tripStatusTone[trip.status]">
+        {{ tripStatusLabel[trip.status] }}
+      </app-badge>
+    } @else {
+      <span class="text-zinc-400">—</span>
+    }
+  </ng-template>
+
   <ng-template appCell="seat" [appCellOf]="visible()" let-row>
     <app-badge variant="tag" tone="sky" mono>{{ row.seatId.slice(0, 8) }}</app-badge>
   </ng-template>

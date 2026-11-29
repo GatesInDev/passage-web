@@ -21,6 +21,8 @@ import {
   SelectField,
   SelectOption,
   StatusBadge,
+  TRIP_STATUS_LABEL,
+  TRIP_STATUS_TONE,
   TableCell,
   TableColumn,
   TextField,
@@ -78,6 +80,8 @@ export class TicketList {
   protected readonly pageSize = PAGE_SIZE;
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatPrice = formatPrice;
+  protected readonly tripStatusLabel = TRIP_STATUS_LABEL;
+  protected readonly tripStatusTone = TRIP_STATUS_TONE;
 
   protected readonly loading = signal(true);
   protected readonly tickets = signal<readonly Ticket[]>([]);
@@ -116,9 +120,12 @@ export class TicketList {
     { key: 'code', header: 'Código', style: 'code' },
     { key: 'passengerName', header: 'Passageiro', style: 'strong' },
     { key: 'trip', header: 'Viagem' },
+    // Duas situações convivem na linha, então nenhuma se chama só
+    // "Situação": a da viagem muda sozinha, a da passagem é da venda.
+    { key: 'tripStatus', header: 'Situação da viagem', width: '9.5rem' },
     { key: 'seat', header: 'Poltrona', align: 'center', width: '7rem' },
     { key: 'price', header: 'Valor', align: 'right', width: '8rem' },
-    { key: 'status', header: 'Situação', width: '8rem' },
+    { key: 'status', header: 'Situação da passagem', width: '10.5rem' },
     { key: 'actions', header: 'Ações', align: 'right', width: '8rem' }
   ];
 
