@@ -20,6 +20,7 @@ import {
   SelectOption,
   Spinner,
   TRIP_STATUS_LABEL,
+  TRIP_STATUS_TONE,
   TextField,
   ToastService,
   apiErrorMessage,
@@ -73,6 +74,7 @@ export class TicketForm {
   protected readonly formatPrice = formatPrice;
   protected readonly formatTripDateTime = formatTripDateTime;
   protected readonly tripStatusLabel = TRIP_STATUS_LABEL;
+  protected readonly tripStatusTone = TRIP_STATUS_TONE;
 
   protected readonly ticketId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   protected readonly editing = this.ticketId !== null;

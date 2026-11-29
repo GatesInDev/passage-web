@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -15,11 +15,14 @@ import {
   Icon,
   PERMISSIONS,
   PageHeader,
+  SEAT_POSITION_LABEL,
   Spinner,
   StatusBadge,
   ToastService,
   apiErrorMessage
 } from '../../../shared';
+import { AuthService } from '../../../core/auth/auth.service';
+import { FleetLookupService, SeatSummary } from '../../../core/fleet/fleet-lookup.service';
 import { FiscalDocument } from '../../fiscal-documents/fiscal-document.model';
 import { FiscalDocumentService } from '../../fiscal-documents/fiscal-document.service';
 import { Trip } from '../../trips/trip.model';
@@ -56,6 +59,8 @@ export class TicketDetail {
   private readonly ticketService = inject(TicketService);
   private readonly tripService = inject(TripService);
   private readonly fiscalService = inject(FiscalDocumentService);
+  private readonly fleet = inject(FleetLookupService);
+  private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -64,6 +69,7 @@ export class TicketDetail {
   protected readonly formatPrice = formatPrice;
   protected readonly fiscalLabel = FISCAL_STATUS_LABEL;
   protected readonly fiscalTone = FISCAL_STATUS_TONE;
+  protected readonly seatPositionLabel = SEAT_POSITION_LABEL;
 
   protected readonly ticketId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
@@ -84,8 +90,29 @@ export class TicketDetail {
     return current ? this.trips().find(trip => trip.id === current.tripId) : undefined;
   });
 
+  /**
+   * A passagem guarda só o identificador do assento. O número da
+   * poltrona está na frota, que a API abre a ADMIN e FLEET_MANAGER —
+   * para os demais a tela segue mostrando o identificador.
+   */
+  protected readonly seat = signal<SeatSummary | null>(null);
+
   constructor() {
     this.load();
+
+    effect(() => {
+      const trip = this.trip();
+      const ticket = this.ticket();
+
+      if (!trip || !ticket || !this.auth.hasAnyRole(...PERMISSIONS.fleetView)) {
+        return;
+      }
+
+      this.fleet.seats(trip.busId).subscribe({
+        next: seats => this.seat.set(seats.find(item => item.id === ticket.seatId) ?? null),
+        error: () => this.seat.set(null)
+      });
+    });
   }
 
   protected ask(): void {
