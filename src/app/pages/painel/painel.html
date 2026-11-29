@@ -1,10 +1,352 @@
-<section class="mx-auto w-full max-w-5xl px-6 py-10">
-  @if (user(); as current) {
-    <h1 class="text-2xl font-semibold tracking-tight text-ink">Olá, {{ current.email }}</h1>
-    <p class="mt-1 text-stone-600">{{ roleLabel() }}</p>
+@if (user(); as current) {
+  <app-page-header [title]="'Olá, ' + current.email" [subtitle]="roleLabel() + ' · ' + today">
+    <a *appHasRole="can.ticketSell" app-button routerLink="/passagens/nova">
+      <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
+      Vender Passagem
+    </a>
+  </app-page-header>
+}
 
-    <div class="mt-8 rounded-xl border border-sand-200 bg-white p-6">
-      <p class="text-sm text-stone-600">Sessão autenticada. Os módulos operacionais entram aqui.</p>
+<div class="flex flex-1 flex-col gap-4 px-4 py-4">
+
+  <!--
+    Os quatro números do dia. Cada um responde a uma pergunta que se faz
+    de manhã: quantos ônibus saem, quanta gente embarca, quanto entrou
+    em caixa e o que está travado.
+
+    Só o quadro fiscal muda de cor. Cor de estado é reservada ao estado:
+    se os quatro fossem coloridos, nenhum chamaria a atenção.
+  -->
+  <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo do dia">
+
+    <div class="rounded-sm border border-zinc-200 bg-white px-4 py-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Saídas de hoje</p>
+          @if (loadingTrips()) {
+            <p class="mt-2 h-7 w-14 animate-pulse rounded-sm bg-zinc-100"></p>
+          } @else {
+            <p class="mt-1 text-[26px] font-semibold leading-8 tabular-nums text-carbon-900">
+              {{ departures().length }}
+            </p>
+          }
+        </div>
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-sm bg-brand-50 text-brand-600"
+        >
+          <app-icon name="bus" [size]="15" [strokeWidth]="2" />
+        </span>
+      </div>
+
+      <p class="mt-2 flex items-center gap-1 text-[11px] text-zinc-500">
+        @if (nextDeparture(); as next) {
+          <app-icon name="clock" [size]="11" [strokeWidth]="2.25" />
+          Próxima às {{ formatTime(next.departureTime) }}
+        } @else if (departures().length > 0) {
+          Nenhuma partida pela frente
+        } @else {
+          Nada programado para hoje
+        }
+      </p>
     </div>
+
+    <div *appHasRole="can.ticketList" class="rounded-sm border border-zinc-200 bg-white px-4 py-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+            Passageiros de hoje
+          </p>
+          @if (loadingTickets()) {
+            <p class="mt-2 h-7 w-14 animate-pulse rounded-sm bg-zinc-100"></p>
+          } @else {
+            <p class="mt-1 text-[26px] font-semibold leading-8 tabular-nums text-carbon-900">
+              {{ boardingToday().length }}
+            </p>
+          }
+        </div>
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-sm bg-brand-50 text-brand-600"
+        >
+          <app-icon name="users" [size]="15" [strokeWidth]="2" />
+        </span>
+      </div>
+
+      <p class="mt-2 text-[11px] text-zinc-500">
+        @if (departures().length > 0) {
+          em {{ departures().length }} {{ departures().length === 1 ? 'saída' : 'saídas' }}
+        } @else {
+          Sem embarque programado
+        }
+      </p>
+    </div>
+
+    <div *appHasRole="can.ticketList" class="rounded-sm border border-zinc-200 bg-white px-4 py-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Vendidas hoje</p>
+          @if (loadingTickets()) {
+            <p class="mt-2 h-7 w-14 animate-pulse rounded-sm bg-zinc-100"></p>
+          } @else {
+            <p class="mt-1 text-[26px] font-semibold leading-8 tabular-nums text-carbon-900">
+              {{ soldToday().length }}
+            </p>
+          }
+        </div>
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-sm bg-brand-50 text-brand-600"
+        >
+          <app-icon name="ticket" [size]="15" [strokeWidth]="2" />
+        </span>
+      </div>
+
+      <p class="mt-2 text-[11px] text-zinc-500">
+        <span class="font-semibold text-carbon-900 tabular-nums">
+          {{ formatPrice(revenueToday()) }}
+        </span>
+        em vendas
+      </p>
+    </div>
+
+    <!--
+      O único quadro que muda de cor: documento recusado trava embarque,
+      e sem isto só se descobre abrindo a tela de Fiscal.
+    -->
+    <div
+      class="relative overflow-hidden rounded-sm border px-4 py-3.5"
+      [class]="attention().length > 0
+        ? 'border-critical-300 bg-critical-50'
+        : 'border-zinc-200 bg-white'"
+      *appHasRole="can.fiscalList"
+    >
+      @if (attention().length > 0) {
+        <span class="absolute inset-y-0 left-0 w-0.5 bg-critical-600" aria-hidden="true"></span>
+      }
+
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p
+            class="text-[11px] font-medium uppercase tracking-wide"
+            [class]="attention().length > 0 ? 'text-critical-700' : 'text-zinc-500'"
+          >
+            Fiscal em aberto
+          </p>
+          @if (loadingFiscal()) {
+            <p class="mt-2 h-7 w-14 animate-pulse rounded-sm bg-zinc-100"></p>
+          } @else {
+            <p
+              class="mt-1 text-[26px] font-semibold leading-8 tabular-nums"
+              [class]="attention().length > 0 ? 'text-critical-800' : 'text-carbon-900'"
+            >
+              {{ attention().length }}
+            </p>
+          }
+        </div>
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-sm"
+          [class]="attention().length > 0
+            ? 'bg-critical-600 text-white'
+            : 'bg-brand-50 text-brand-600'"
+        >
+          <app-icon
+            [name]="attention().length > 0 ? 'alert-triangle' : 'check-circle'"
+            [size]="15"
+            [strokeWidth]="2"
+          />
+        </span>
+      </div>
+
+      <p
+        class="mt-2 text-[11px]"
+        [class]="attention().length > 0 ? 'text-critical-700' : 'text-zinc-500'"
+      >
+        @if (rejected() > 0) {
+          <span class="font-semibold">{{ rejected() }}</span>
+          {{ rejected() === 1 ? 'recusado pela SEFAZ' : 'recusados pela SEFAZ' }}
+        } @else if (attention().length > 0) {
+          Aguardando autorização
+        } @else {
+          Tudo autorizado
+        }
+      </p>
+    </div>
+
+  </section>
+
+  <!-- Documentos parados: só aparece quando há o que resolver. -->
+  @if (seesFiscal && attention().length > 0) {
+    <section class="overflow-hidden rounded-sm border border-critical-200 bg-white">
+      <header
+        class="flex items-center justify-between border-b border-critical-200 bg-critical-50 px-4 py-2.5"
+      >
+        <h2 class="flex items-center gap-1.5 text-sm font-semibold text-critical-800">
+          <app-icon name="alert-triangle" [size]="13" [strokeWidth]="2.25" />
+          Documentos fiscais em aberto
+        </h2>
+        <a app-button variant="ghost" size="sm" routerLink="/documentos-fiscais">Ver todos</a>
+      </header>
+
+      <app-data-table
+        label="Documentos fiscais em aberto"
+        [columns]="attentionColumns"
+        [rows]="attention()"
+      >
+        <ng-template appCell="number" [appCellOf]="attention()" let-row>
+          {{ documentNumber(row) }}
+        </ng-template>
+
+        <ng-template appCell="status" [appCellOf]="attention()" let-row>
+          <app-badge dot [tone]="fiscalStatusTone[row.status]">
+            {{ fiscalStatusLabel[row.status] }}
+          </app-badge>
+        </ng-template>
+
+        <ng-template appCell="rejectionReason" [appCellOf]="attention()" let-row>
+          @if (row.rejectionReason) {
+            <span class="text-critical-700">{{ row.rejectionReason }}</span>
+          } @else {
+            <span class="text-zinc-400">Enviado, sem retorno da SEFAZ</span>
+          }
+        </ng-template>
+
+        <ng-template appCell="actions" [appCellOf]="attention()" let-row>
+          <a
+            app-icon-button
+            icon="eye"
+            [label]="'Abrir documento ' + documentNumber(row)"
+            [routerLink]="['/documentos-fiscais', row.id]"
+          ></a>
+        </ng-template>
+      </app-data-table>
+    </section>
   }
-</section>
+
+  <div class="grid flex-1 items-start gap-4 xl:grid-cols-3">
+
+    <!--
+      Saídas do dia: o quadro que todo perfil enxerga. Sem as vendas ao
+      lado — o caso do fiscal — ele ocupa a largura toda.
+    -->
+    <section
+      class="overflow-hidden rounded-sm border border-zinc-200 bg-white"
+      [class]="seesTickets ? 'xl:col-span-2' : 'xl:col-span-3'"
+    >
+      <header class="flex items-center justify-between border-b border-zinc-200 bg-panel px-4 py-2.5">
+        <h2 class="flex items-center gap-1.5 text-sm font-semibold">
+          <app-icon name="bus" [size]="13" [strokeWidth]="2.25" />
+          Saídas de hoje
+        </h2>
+        <a app-button variant="ghost" size="sm" routerLink="/viagens">Ver viagens</a>
+      </header>
+
+      <app-data-table
+        label="Saídas de hoje"
+        [columns]="departureColumns"
+        [rows]="departures()"
+        [loading]="loadingTrips()"
+        emptyMessage="Nenhuma saída programada para hoje."
+        emptyHint="As viagens agendadas para outros dias estão em Viagens."
+      >
+        <!-- A próxima partida ganha um traço à esquerda: é onde o olho deve cair. -->
+        <ng-template appCell="departureTime" [appCellOf]="departures()" let-row>
+          <span class="flex items-center gap-2">
+            <span
+              class="h-4 w-0.5 rounded-full"
+              [class]="row.id === nextDepartureId() ? 'bg-brand-500' : 'bg-transparent'"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="font-semibold tabular-nums"
+              [class]="row.id === nextDepartureId() ? 'text-brand-600' : 'text-carbon-900'"
+            >
+              {{ formatTime(row.departureTime) }}
+            </span>
+          </span>
+        </ng-template>
+
+        <ng-template appCell="routeId" [appCellOf]="departures()" let-row>
+          {{ routeOf(row) }}
+        </ng-template>
+
+        <ng-template appCell="status" [appCellOf]="departures()" let-row>
+          <app-badge dot [tone]="tripStatusTone[row.status]">
+            {{ tripStatusLabel[row.status] }}
+          </app-badge>
+        </ng-template>
+
+        <!--
+          Com a lotação do ônibus em mãos, a barra diz de relance se o
+          carro está cheio. Sem ela, fica o número vendido e nada que
+          sugira uma proporção que a tela não conhece.
+        -->
+        <ng-template appCell="sold" [appCellOf]="departures()" let-row>
+          @if (capacityFor(row); as capacity) {
+            <span class="flex items-center justify-end gap-2">
+              <span class="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-brand-100">
+                <span
+                  class="block h-1 rounded-full bg-brand-500"
+                  [style.width.%]="occupancyFor(row)"
+                ></span>
+              </span>
+              <span class="tabular-nums text-carbon-900">
+                {{ soldFor(row.id) }}<span class="text-zinc-400">/{{ capacity }}</span>
+              </span>
+            </span>
+          } @else {
+            <span class="tabular-nums">{{ soldFor(row.id) }}</span>
+          }
+        </ng-template>
+      </app-data-table>
+    </section>
+
+    <!-- Últimas vendas do dia. -->
+    @if (seesTickets) {
+      <section class="overflow-hidden rounded-sm border border-zinc-200 bg-white">
+        <header
+          class="flex items-center justify-between border-b border-zinc-200 bg-panel px-4 py-2.5"
+        >
+          <h2 class="flex items-center gap-1.5 text-sm font-semibold">
+            <app-icon name="ticket" [size]="13" [strokeWidth]="2.25" />
+            Últimas vendas
+          </h2>
+          <a app-button variant="ghost" size="sm" routerLink="/passagens">Ver todas</a>
+        </header>
+
+        <app-data-table
+          label="Últimas vendas"
+          [columns]="saleColumns"
+          [rows]="recentSales()"
+          [loading]="loadingTickets()"
+          emptyMessage="Nenhuma venda hoje."
+          emptyHint="As passagens vendidas aparecem aqui assim que são emitidas."
+        >
+          <ng-template appCell="passengerName" [appCellOf]="recentSales()" let-row>
+            <span class="flex items-center gap-2">
+              <app-avatar [name]="row.passengerName" size="sm" />
+              <span class="truncate">{{ row.passengerName }}</span>
+            </span>
+          </ng-template>
+
+          <ng-template appCell="createdAt" [appCellOf]="recentSales()" let-row>
+            <span class="tabular-nums text-zinc-500">{{ formatTime(row.createdAt) }}</span>
+          </ng-template>
+
+          <ng-template appCell="price" [appCellOf]="recentSales()" let-row>
+            <span class="font-semibold tabular-nums text-carbon-900">
+              {{ formatPrice(row.price) }}
+            </span>
+          </ng-template>
+
+          <ng-template appCell="actions" [appCellOf]="recentSales()" let-row>
+            <a
+              app-icon-button
+              icon="eye"
+              [label]="'Abrir passagem ' + row.code"
+              [routerLink]="['/passagens', row.id]"
+            ></a>
+          </ng-template>
+        </app-data-table>
+      </section>
+    }
+
+  </div>
+</div>

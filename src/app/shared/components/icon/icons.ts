@@ -42,7 +42,20 @@ export const ICONS = {
     'M9 20a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0Z',
     'M18 20a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0Z'
   ],
-  inbox: ['M3 13l3-8h12l3 8v6H3v-6Z', 'M3 13h5l1.5 3h5L16 13h5']
+  inbox: ['M3 13l3-8h12l3 8v6H3v-6Z', 'M3 13h5l1.5 3h5L16 13h5'],
+  users: [
+    'M15 19.5v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1.5',
+    'M11.5 7a3 3 0 1 1-6 0a3 3 0 0 1 6 0Z',
+    'M22 19.5v-1.5a4 4 0 0 0-3-3.87',
+    'M15.5 4.13a3 3 0 0 1 0 5.74'
+  ],
+  ticket: [
+    'M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5'
+      + 'h-15A1.5 1.5 0 0 1 3 15.5V14a2 2 0 0 0 0-4V8.5Z',
+    'M14 7.5v1.5',
+    'M14 11.25v1.5',
+    'M14 15v1.5'
+  ]
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof ICONS;
