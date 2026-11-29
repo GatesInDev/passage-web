@@ -51,15 +51,56 @@
     <ng-content />
 
     @if (userName()) {
-      <button
-        type="button"
-        class="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2
-               focus-visible:outline-white"
-        [attr.aria-label]="'Conta de ' + userName()"
-        (click)="userClick.emit()"
-      >
-        <app-avatar [name]="userName()" tone="brand" />
-      </button>
+      <!--
+        O avatar abre o menu da conta. Sair fica lá dentro: encerrar a
+        sessão é destrutivo demais para um clique solto.
+      -->
+      <div class="relative" #account>
+        <button
+          type="button"
+          class="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2
+                 focus-visible:outline-white"
+          [attr.aria-label]="'Conta de ' + userName()"
+          [attr.aria-expanded]="accountOpen()"
+          aria-haspopup="menu"
+          (click)="toggleAccountMenu()"
+        >
+          <app-avatar [name]="userName()" tone="brand" />
+        </button>
+
+        @if (accountOpen()) {
+          <div
+            class="absolute right-0 top-[calc(100%+8px)] z-30 w-64 overflow-hidden rounded-sm
+                   border border-zinc-200 bg-white text-carbon-900 shadow-lg"
+            role="menu"
+          >
+            <div class="flex items-center gap-2.5 border-b border-zinc-200 bg-panel px-3 py-3">
+              <app-avatar [name]="userName()" tone="brand" />
+              <div class="min-w-0">
+                <p class="truncate text-xs font-semibold" [title]="userName()">{{ userName() }}</p>
+                @if (roleLabel()) {
+                  <p class="mt-0.5 text-[11px] text-zinc-500">{{ roleLabel() }}</p>
+                }
+              </div>
+            </div>
+
+            <div class="p-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2
+                       text-xs font-medium text-zinc-700 transition-colors hover:bg-critical-50
+                       hover:text-critical-700 focus-visible:outline-2
+                       focus-visible:-outline-offset-2 focus-visible:outline-critical-600"
+                (click)="signOut()"
+              >
+                <app-icon name="log-out" [size]="13" [strokeWidth]="2.25" />
+                Sair da conta
+              </button>
+            </div>
+          </div>
+        }
+      </div>
     }
   </div>
 
