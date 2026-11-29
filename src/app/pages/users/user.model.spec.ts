@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { USER_ROLE_TONE, requiresCompany } from './user.model';
+import { USER_ROLE_TONE, assignableRoles } from './user.model';
 
-describe('requiresCompany', () => {
-  it('exige empresa dos perfis que só operam dentro de uma', () => {
-    expect(requiresCompany('FLEET_MANAGER')).toBe(true);
-    expect(requiresCompany('TICKET_SELLER')).toBe(true);
-    expect(requiresCompany('INSPECTOR')).toBe(true);
+describe('assignableRoles', () => {
+  it('deixa o administrador criar outro administrador', () => {
+    expect(assignableRoles(true)).toContain('ADMIN');
   });
 
-  it('dispensa empresa do administrador e do passageiro', () => {
-    expect(requiresCompany('ADMIN')).toBe(false);
-    expect(requiresCompany('CUSTOMER')).toBe(false);
+  it('não oferece o perfil de administrador ao gestor de frota', () => {
+    expect(assignableRoles(false)).not.toContain('ADMIN');
   });
 
-  it('não exige nada enquanto o perfil não foi escolhido', () => {
-    expect(requiresCompany(null)).toBe(false);
+  it('oferece os perfis operacionais aos dois', () => {
+    for (const roles of [assignableRoles(true), assignableRoles(false)]) {
+      expect(roles).toEqual(expect.arrayContaining(['FLEET_MANAGER', 'TICKET_SELLER', 'INSPECTOR']));
+    }
+  });
+
+  it('deixa o passageiro de fora: a tela é dos operadores', () => {
+    expect(assignableRoles(true)).not.toContain('CUSTOMER');
   });
 });
 

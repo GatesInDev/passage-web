@@ -68,21 +68,13 @@
         }
       </app-form-section>
 
-      <app-form-section title="Acesso" description="O que a conta enxerga e pode fazer">
+      <app-form-section title="Acesso" description="O que a conta pode fazer">
         <app-select-field
           label="Perfil"
           placeholder="Selecione o perfil..."
+          hint="A conta é criada na sua empresa."
           [options]="roleOptions"
           formControlName="role"
-        />
-
-        <app-select-field
-          [label]="companyRequired() ? 'Empresa' : 'Empresa (opcional)'"
-          [placeholder]="companyRequired() ? 'Selecione a empresa...' : 'Sem vínculo'"
-          [hint]="companyHint()"
-          [required]="companyRequired()"
-          [options]="companyOptions()"
-          formControlName="companyUuid"
         />
       </app-form-section>
 
