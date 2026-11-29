@@ -11,8 +11,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
-import { FleetLookupService } from '../../core/fleet/fleet-lookup.service';
 import {
   Breadcrumb,
   Button,
@@ -61,12 +59,11 @@ import { FleetService } from './fleet.service';
 export class FleetPage {
   private readonly api = inject(FleetService);
   private readonly route = inject(ActivatedRoute);
-  private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   private readonly refresh = new Subject<void>();
-  protected readonly resource = signal<FleetResource>('companies');
+  protected readonly resource = signal<FleetResource>('buses');
   protected readonly definition = computed(() => FLEET_DEFINITIONS[this.resource()]);
   protected readonly records = signal<FleetRecord[]>([]);
   protected readonly loading = signal(true);
@@ -78,13 +75,6 @@ export class FleetPage {
   protected readonly removing = signal<FleetRecord | null>(null);
   protected readonly readOnly = signal(false);
   protected readonly page = signal(1);
-  protected readonly isAdmin = this.auth.hasAnyRole('ADMIN');
-  protected readonly canCreate = computed(() => this.resource() !== 'companies' || this.isAdmin);
-  protected readonly canDelete = this.canCreate;
-  protected readonly needsCompany = computed(
-    () => ['buses', 'drivers'].includes(this.resource()) && this.editing() === null && this.isAdmin,
-  );
-  protected readonly companyOptions = signal<{ value: string; label: string }[]>([]);
   protected readonly filters = new FormGroup({
     search: new FormControl('', { nonNullable: true }),
     active: new FormControl('', { nonNullable: true }),
@@ -151,21 +141,6 @@ export class FleetPage {
         this.loading.set(false);
       });
     this.filters.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.page.set(1));
-    inject(FleetLookupService)
-      .companies()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (companies) =>
-          this.companyOptions.set(
-            companies
-              .filter((company) => company.isActive)
-              .map((company) => ({
-                value: company.id,
-                label: company.tradeName || company.corporateName,
-              })),
-          ),
-        error: (error) => this.toast.error(apiErrorMessage(error)),
-      });
   }
 
   protected reload(): void {
@@ -185,9 +160,7 @@ export class FleetPage {
         field.validators,
       );
     }
-    if (this.needsCompany())
-      controls['companyUuid'] = new FormControl<FleetValue>('', Validators.required);
-    if (record && this.resource() !== 'companies')
+    if (record)
       controls['isActive'] = new FormControl<FleetValue>(record.isActive, Validators.required);
     this.form = new FormGroup(controls);
     if (readOnly) this.form.disable();
@@ -202,7 +175,6 @@ export class FleetPage {
     for (const key of Object.keys(payload)) {
       if (typeof payload[key] === 'string') payload[key] = (payload[key] as string).trim();
     }
-    if (this.resource() === 'companies' && payload['tradeName'] === '') payload['tradeName'] = null;
     this.busy.set(true);
     this.api
       .save(this.resource(), payload, this.editing()?.id ?? null, this.busId)
@@ -227,7 +199,7 @@ export class FleetPage {
 
   protected remove(): void {
     const record = this.removing();
-    if (!record || this.busy() || !this.canDelete()) return;
+    if (!record || this.busy()) return;
     this.busy.set(true);
     this.api
       .delete(this.resource(), record.id, this.busId)

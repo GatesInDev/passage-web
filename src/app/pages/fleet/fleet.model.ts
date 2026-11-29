@@ -1,6 +1,5 @@
 import { ValidatorFn, Validators } from '@angular/forms';
 import {
-  PassageValidators,
   SelectOption,
   TableColumn,
   SEAT_POSITION_LABEL,
@@ -8,7 +7,7 @@ import {
   optionsOf,
 } from '../../shared';
 
-export type FleetResource = 'companies' | 'buses' | 'drivers' | 'seats';
+export type FleetResource = 'buses' | 'drivers' | 'seats';
 export type FleetValue = string | number | boolean | null;
 export interface FleetRecord {
   id: string;
@@ -37,41 +36,6 @@ const columns = (...fields: string[][]): TableColumn<FleetRecord>[] =>
   fields.map(([key, header]) => ({ key, header }));
 
 export const FLEET_DEFINITIONS: Record<FleetResource, FleetDefinition> = {
-  companies: {
-    title: 'Empresas',
-    createLabel: 'Nova Empresa',
-    fields: [
-      text('corporateName', 'Razão social', 255, 3),
-      {
-        key: 'tradeName',
-        label: 'Nome fantasia',
-        validators: [Validators.minLength(3), Validators.maxLength(255)],
-      },
-      {
-        key: 'documentId',
-        label: 'CNPJ (sem pontuação)',
-        validators: [
-          Validators.required,
-          PassageValidators.cnpj,
-          Validators.minLength(14),
-          Validators.maxLength(14),
-        ],
-      },
-      {
-        key: 'stateRegistration',
-        label: 'Inscrição estadual',
-        validators: [Validators.required, PassageValidators.stateRegistration],
-      },
-      text('stateRegulatoryAgency', 'Órgão regulador', 255, 3),
-    ],
-    columns: columns(
-      ['documentId', 'CNPJ'],
-      ['corporateName', 'Razão social'],
-      ['tradeName', 'Nome fantasia'],
-      ['stateRegistration', 'Inscrição estadual'],
-      ['stateRegulatoryAgency', 'Órgão regulador'],
-    ),
-  },
   buses: {
     title: 'Ônibus',
     createLabel: 'Novo Ônibus',

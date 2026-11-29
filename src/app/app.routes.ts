@@ -20,13 +20,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
-      { path: 'frotas', pathMatch: 'full', redirectTo: 'frotas/empresas' },
-      {
-        path: 'frotas/empresas',
-        canActivate: [roleGuard(...PERMISSIONS.fleetView)],
-        data: { resource: 'companies' },
-        loadComponent: () => import('./pages/fleet/fleet-page').then((m) => m.FleetPage),
-      },
+      { path: 'frotas', pathMatch: 'full', redirectTo: 'frotas/onibus' },
       {
         path: 'frotas/onibus',
         canActivate: [roleGuard(...PERMISSIONS.fleetView)],

@@ -1,10 +1,5 @@
 <app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: definition().title }]" />
-<app-page-header
-  [title]="
-    resource() === 'companies' || resource() === 'buses' ? 'Frotas & Empresas' : definition().title
-  "
-  subtitle="Gestão de empresas operadoras e frota cadastrada"
->
+<app-page-header [title]="definition().title" subtitle="Gestão da frota da sua empresa">
   <button
     app-button
     variant="secondary"
@@ -14,32 +9,10 @@
   >
     <img src="assets/fleet/export.svg" alt="" /> Exportar CSV
   </button>
-  @if (canCreate()) {
-    <button app-button type="button" [disabled]="loading() || busy()" (click)="openEditor()">
-      <img src="assets/fleet/plus.svg" alt="" /> {{ definition().createLabel }}
-    </button>
-  }
+  <button app-button type="button" [disabled]="loading() || busy()" (click)="openEditor()">
+    <img src="assets/fleet/plus.svg" alt="" /> {{ definition().createLabel }}
+  </button>
 </app-page-header>
-@if (resource() === 'companies' || resource() === 'buses') {
-  <nav aria-label="Seções da frota" class="flex border-b border-zinc-200 bg-white text-xs">
-    <a
-      routerLink="/frotas/empresas"
-      class="border-b-2 px-4 py-2"
-      [class.border-brand-600]="resource() === 'companies'"
-      [class.border-transparent]="resource() !== 'companies'"
-      [attr.aria-current]="resource() === 'companies' ? 'page' : null"
-      >Empresas</a
-    >
-    <a
-      routerLink="/frotas/onibus"
-      class="border-b-2 px-4 py-2"
-      [class.border-brand-600]="resource() === 'buses'"
-      [class.border-transparent]="resource() !== 'buses'"
-      [attr.aria-current]="resource() === 'buses' ? 'page' : null"
-      >Ônibus</a
-    >
-  </nav>
-}
 @if (resource() === 'seats') {
   <a app-button variant="secondary" routerLink="/frotas/onibus" class="self-start m-3"
     >Voltar aos ônibus</a
@@ -108,17 +81,15 @@
       >
         <img src="assets/fleet/edit.svg" alt="" />
       </button>
-      @if (canDelete()) {
-        <button
-          type="button"
-          class="rounded-sm border border-zinc-200 px-1.5 py-1"
-          aria-label="Remover registro"
-          [disabled]="busy()"
-          (click)="askRemove(row)"
-        >
-          <img src="assets/fleet/remove.svg" alt="" />
-        </button>
-      }
+      <button
+        type="button"
+        class="rounded-sm border border-zinc-200 px-1.5 py-1"
+        aria-label="Remover registro"
+        [disabled]="busy()"
+        (click)="askRemove(row)"
+      >
+        <img src="assets/fleet/remove.svg" alt="" />
+      </button>
     </div>
   </ng-template>
 </app-data-table>
@@ -156,15 +127,7 @@
           }
         }
       }
-      @if (needsCompany()) {
-        <app-select-field
-          label="Empresa"
-          placeholder="Selecione uma empresa"
-          [options]="companyOptions()"
-          formControlName="companyUuid"
-        />
-      }
-      @if (editing() && resource() !== 'companies') {
+      @if (editing()) {
         <app-checkbox formControlName="isActive">Ativo</app-checkbox>
       }
     </form>

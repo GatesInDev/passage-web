@@ -16,10 +16,10 @@ describe('FleetService', () => {
   });
   afterEach(() => http.verify());
 
-  it('uses PATCH for company updates', () => {
-    service.save('companies', { corporateName: 'Passage' }, 'company-id', null).subscribe();
-    const request = http.expectOne(`${environment.apiUrl}/companies/company-id`);
-    expect(request.request.method).toBe('PATCH');
+  it('uses PUT for bus updates', () => {
+    service.save('buses', { model: 'Model' }, 'bus-id', null).subscribe();
+    const request = http.expectOne(`${environment.apiUrl}/buses/bus-id`);
+    expect(request.request.method).toBe('PUT');
     request.flush({});
   });
 
