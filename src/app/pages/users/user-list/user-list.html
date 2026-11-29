@@ -1,0 +1,103 @@
+<app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Usuários' }]" />
+
+<app-page-header title="Usuários" subtitle="Contas de acesso ao sistema, por perfil e empresa">
+  <a app-button routerLink="/usuarios/novo">
+    <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
+    Novo Usuário
+  </a>
+</app-page-header>
+
+<app-filter-panel [formGroup]="filters" (clear)="clearFilters()">
+  <app-text-field
+    class="w-64"
+    appearance="filter"
+    label="Nome / E-mail / Empresa"
+    placeholder="Buscar usuário..."
+    formControlName="search"
+  />
+  <app-select-field
+    class="w-48"
+    appearance="filter"
+    label="Perfil"
+    placeholder="Todos"
+    [options]="roleOptions"
+    formControlName="role"
+  />
+  <app-select-field
+    class="w-40"
+    appearance="filter"
+    label="Situação"
+    placeholder="Todas"
+    [options]="statusOptions"
+    formControlName="status"
+  />
+</app-filter-panel>
+
+<app-data-table
+  class="flex-1"
+  label="Usuários"
+  [columns]="columns"
+  [rows]="visible()"
+  [loading]="loading()"
+  emptyMessage="Nenhum usuário encontrado."
+  emptyHint="Ajuste os filtros ou cadastre um usuário novo."
+>
+  <span table-summary>{{ filtered().length }} usuários encontrados</span>
+
+  <ng-template appCell="role" [appCellOf]="visible()" let-row>
+    <app-badge variant="tag" [tone]="roleTone[row.role]">{{ roleLabel[row.role] }}</app-badge>
+  </ng-template>
+
+  <ng-template appCell="company" [appCellOf]="visible()" let-row>
+    @if (companyOf(row); as company) {
+      {{ company }}
+    } @else {
+      <!-- Administrador e passageiro não pertencem a uma transportadora. -->
+      <span class="text-zinc-400">—</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="visible()" let-row>
+    <app-status-badge [active]="row.isActive" />
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="visible()" let-row>
+    <div class="flex justify-end gap-1">
+      <a
+        app-icon-button
+        icon="pencil"
+        [label]="'Editar ' + row.name"
+        [routerLink]="['/usuarios', row.id, 'editar']"
+      ></a>
+
+      <!-- Remover a própria conta derrubaria a sessão de quem está usando. -->
+      @if (!isSelf(row)) {
+        <button
+          app-icon-button
+          type="button"
+          icon="trash"
+          tone="danger"
+          [label]="'Remover ' + row.name"
+          (click)="ask(row)"
+        ></button>
+      }
+    </div>
+  </ng-template>
+</app-data-table>
+
+<app-pagination itemLabel="usuários" [pageSize]="pageSize" [total]="filtered().length" [(page)]="page" />
+
+<app-confirm-dialog
+  danger
+  title="Remover usuário"
+  [message]="
+    'O acesso de ' +
+    (removing()?.name ?? '') +
+    ' é encerrado e a conta some das listagens. O registro continua no banco, para auditoria.'
+  "
+  confirmLabel="Remover"
+  cancelLabel="Voltar"
+  [busy]="busy()"
+  [(open)]="confirmOpen"
+  (confirmed)="confirm()"
+/>

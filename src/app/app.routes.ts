@@ -117,6 +117,24 @@ export const routes: Routes = [
           import('./pages/tickets/ticket-detail/ticket-detail').then(m => m.TicketDetail)
       },
       {
+        path: 'usuarios',
+        title: 'Usuários · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.userManage)],
+        loadComponent: () => import('./pages/users/user-list/user-list').then(m => m.UserList)
+      },
+      {
+        path: 'usuarios/novo',
+        title: 'Novo usuário · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.userManage)],
+        loadComponent: () => import('./pages/users/user-form/user-form').then(m => m.UserForm)
+      },
+      {
+        path: 'usuarios/:id/editar',
+        title: 'Editar usuário · Passage',
+        canActivate: [roleGuard(...PERMISSIONS.userManage)],
+        loadComponent: () => import('./pages/users/user-form/user-form').then(m => m.UserForm)
+      },
+      {
         path: 'documentos-fiscais',
         title: 'Documentos fiscais · Passage',
         canActivate: [roleGuard(...PERMISSIONS.fiscalList)],

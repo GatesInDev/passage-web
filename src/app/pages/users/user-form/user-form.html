@@ -1,0 +1,105 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Passage', link: '/painel' },
+    { label: 'Usuários', link: '/usuarios' },
+    { label: title }
+  ]"
+/>
+
+<app-page-header
+  [title]="title"
+  [subtitle]="
+    editing
+      ? 'Altere o nome, o perfil, a empresa e a situação da conta'
+      : 'Crie uma conta de acesso e defina o que ela pode fazer'
+  "
+>
+  <a app-button variant="secondary" routerLink="/usuarios">Voltar</a>
+</app-page-header>
+
+@if (loading()) {
+  <div class="flex flex-1 items-center justify-center py-16">
+    <app-spinner />
+  </div>
+} @else {
+  <form
+    class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    novalidate
+  >
+    @if (editingSelf()) {
+      <p
+        class="rounded-sm border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-700"
+        role="status"
+      >
+        Esta é a sua própria conta. Trocar o perfil ou desativá-la tira o seu acesso a esta tela.
+      </p>
+    }
+
+    <div class="flex flex-col gap-6 rounded-sm border border-zinc-200 bg-white p-4">
+      <app-form-section title="Identificação" description="Como a pessoa entra no sistema">
+        <app-text-field
+          class="sm:col-span-2"
+          label="Nome completo"
+          placeholder="Nome de quem vai usar a conta"
+          formControlName="name"
+        />
+
+        <app-text-field
+          class="sm:col-span-2"
+          label="E-mail"
+          type="email"
+          placeholder="pessoa@empresa.com.br"
+          autocomplete="off"
+          [hint]="editing ? 'O e-mail é a identidade de acesso e não muda por aqui.' : ''"
+          formControlName="email"
+        />
+
+        @if (!editing) {
+          <app-text-field
+            class="sm:col-span-2"
+            label="Senha provisória"
+            type="password"
+            autocomplete="new-password"
+            [hint]="'No mínimo ' + minPassword + ' caracteres. Combine com a pessoa e peça a troca depois.'"
+            formControlName="password"
+          />
+        }
+      </app-form-section>
+
+      <app-form-section title="Acesso" description="O que a conta enxerga e pode fazer">
+        <app-select-field
+          label="Perfil"
+          placeholder="Selecione o perfil..."
+          [options]="roleOptions"
+          formControlName="role"
+        />
+
+        <app-select-field
+          [label]="companyRequired() ? 'Empresa' : 'Empresa (opcional)'"
+          [placeholder]="companyRequired() ? 'Selecione a empresa...' : 'Sem vínculo'"
+          [hint]="companyHint()"
+          [required]="companyRequired()"
+          [options]="companyOptions()"
+          formControlName="companyUuid"
+        />
+      </app-form-section>
+
+      @if (editing) {
+        <app-form-section title="Situação">
+          <app-checkbox class="col-span-full" formControlName="isActive">
+            Conta ativa — contas inativas não conseguem entrar no sistema
+          </app-checkbox>
+        </app-form-section>
+      }
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <a app-button variant="secondary" routerLink="/usuarios">Cancelar</a>
+      <button app-button type="submit" [loading]="saving()">
+        {{ editing ? 'Salvar alterações' : 'Cadastrar usuário' }}
+      </button>
+    </div>
+  </form>
+}
