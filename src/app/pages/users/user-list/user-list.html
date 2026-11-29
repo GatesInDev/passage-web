@@ -1,6 +1,6 @@
 <app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Usuários' }]" />
 
-<app-page-header title="Usuários" subtitle="Contas de acesso ao sistema, por perfil e empresa">
+<app-page-header title="Usuários" subtitle="Contas de acesso da sua empresa, por perfil e situação">
   <a app-button routerLink="/usuarios/novo">
     <app-icon name="plus" [size]="13" [strokeWidth]="2.5" />
     Novo Usuário
@@ -11,7 +11,7 @@
   <app-text-field
     class="w-64"
     appearance="filter"
-    label="Nome / E-mail / Empresa"
+    label="Nome / E-mail"
     placeholder="Buscar usuário..."
     formControlName="search"
   />
@@ -48,30 +48,23 @@
     <app-badge variant="tag" [tone]="roleTone[row.role]">{{ roleLabel[row.role] }}</app-badge>
   </ng-template>
 
-  <ng-template appCell="company" [appCellOf]="visible()" let-row>
-    @if (companyOf(row); as company) {
-      {{ company }}
-    } @else {
-      <!-- Administrador e passageiro não pertencem a uma transportadora. -->
-      <span class="text-zinc-400">—</span>
-    }
-  </ng-template>
-
   <ng-template appCell="status" [appCellOf]="visible()" let-row>
     <app-status-badge [active]="row.isActive" />
   </ng-template>
 
   <ng-template appCell="actions" [appCellOf]="visible()" let-row>
     <div class="flex justify-end gap-1">
-      <a
-        app-icon-button
-        icon="pencil"
-        [label]="'Editar ' + row.name"
-        [routerLink]="['/usuarios', row.id, 'editar']"
-      ></a>
+      @if (canManage(row)) {
+        <a
+          app-icon-button
+          icon="pencil"
+          [label]="'Editar ' + row.name"
+          [routerLink]="['/usuarios', row.id, 'editar']"
+        ></a>
+      }
 
       <!-- Remover a própria conta derrubaria a sessão de quem está usando. -->
-      @if (!isSelf(row)) {
+      @if (canManage(row) && !isSelf(row)) {
         <button
           app-icon-button
           type="button"

@@ -1,11 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { CompanySummary, FleetLookupService } from '../../../core/fleet/fleet-lookup.service';
 import { USER_ROLE_LABEL, UserRole } from '../../../core/models/user.model';
 import {
   Breadcrumb,
@@ -14,7 +12,6 @@ import {
   FormSection,
   PageHeader,
   SelectField,
-  SelectOption,
   Spinner,
   TextField,
   ToastService,
@@ -27,7 +24,7 @@ import {
   MIN_PASSWORD_LENGTH,
   UpdateUserRequest,
   User,
-  requiresCompany
+  assignableRoles
 } from '../user.model';
 import { UserService } from '../user.service';
 
@@ -37,6 +34,9 @@ import { UserService } from '../user.service';
  * O e-mail e a senha só aparecem no cadastro: a API não os altera pelo
  * `PUT`, porque um é a identidade de acesso e o outro tem fluxo
  * próprio.
+ *
+ * A empresa não aparece em lugar nenhum: a API grava sempre a de quem
+ * está operando.
  */
 @Component({
   selector: 'app-user-form',
@@ -58,7 +58,6 @@ import { UserService } from '../user.service';
 })
 export class UserForm {
   private readonly service = inject(UserService);
-  private readonly fleet = inject(FleetLookupService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -73,31 +72,17 @@ export class UserForm {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH)]],
     role: [null as UserRole | null, Validators.required],
-    companyUuid: [null as string | null],
     isActive: [true]
   });
 
-  protected readonly roleOptions = optionsOf(USER_ROLE_LABEL);
-  protected readonly companyOptions = signal<SelectOption[]>([]);
+  /** O gestor de frota não enxerga o perfil de administrador. */
+  protected readonly roleOptions = optionsOf(USER_ROLE_LABEL).filter(option =>
+    assignableRoles(this.auth.hasAnyRole('ADMIN')).includes(option.value)
+  );
 
   protected readonly loading = signal(this.editing);
   protected readonly saving = signal(false);
   protected readonly user = signal<User | null>(null);
-
-  private readonly formValue = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue()
-  });
-
-  /** Perfil escolhido, para decidir se a empresa é obrigatória. */
-  protected readonly role = computed(() => this.formValue().role ?? null);
-
-  protected readonly companyRequired = computed(() => requiresCompany(this.role()));
-
-  protected readonly companyHint = computed(() =>
-    this.companyRequired()
-      ? 'Este perfil só opera dentro de uma empresa.'
-      : 'O administrador enxerga todas as empresas; o passageiro não opera nenhuma.'
-  );
 
   protected readonly title = this.editing ? 'Editar usuário' : 'Novo usuário';
 
@@ -113,24 +98,6 @@ export class UserForm {
       this.form.controls.password.disable();
       this.loadUser(this.userId!);
     }
-
-    this.loadCompanies();
-
-    // A obrigatoriedade da empresa acompanha o perfil escolhido. O
-    // asterisco não vem daqui: o campo lê `hasValidator` só quando o
-    // controle emite, e revalidar emitindo realimentaria este efeito.
-    // Por isso o template passa `[required]="companyRequired()"`.
-    effect(() => {
-      const control = this.form.controls.companyUuid;
-
-      if (this.companyRequired()) {
-        control.addValidators(Validators.required);
-      } else {
-        control.removeValidators(Validators.required);
-      }
-
-      control.updateValueAndValidity({ emitEvent: false });
-    });
   }
 
   protected save(): void {
@@ -143,23 +110,17 @@ export class UserForm {
 
     const value = this.form.getRawValue();
 
-    // Perfil sem empresa não guarda vínculo, mesmo que um tenha sido
-    // escolhido antes de trocar o perfil.
-    const companyUuid = this.companyRequired() ? value.companyUuid : null;
-
     const request$ = this.editing
       ? this.service.update(this.userId!, {
           name: value.name!.trim(),
           role: value.role!,
-          companyUuid,
           isActive: value.isActive!
         } satisfies UpdateUserRequest)
       : this.service.create({
           name: value.name!.trim(),
           email: value.email!.trim(),
           password: value.password!,
-          role: value.role!,
-          companyUuid
+          role: value.role!
         } satisfies CreateUserRequest);
 
     request$.subscribe({
@@ -191,19 +152,5 @@ export class UserForm {
         this.router.navigate(['/usuarios']);
       }
     });
-  }
-
-  private loadCompanies(): void {
-    this.fleet.companies().subscribe({
-      next: companies => this.companyOptions.set(this.toOptions(companies)),
-      error: (error: HttpErrorResponse) => this.toast.error(apiErrorMessage(error))
-    });
-  }
-
-  private toOptions(companies: CompanySummary[]): SelectOption[] {
-    return companies
-      .filter(company => company.isActive)
-      .map(company => ({ value: company.id, label: company.tradeName || company.corporateName }))
-      .sort((a, b) => a.label.localeCompare(b.label));
   }
 }

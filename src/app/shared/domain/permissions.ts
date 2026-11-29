@@ -21,11 +21,18 @@ const EVERYONE: readonly UserRole[] = [
  *   - o FLEET_MANAGER só altera e remove rotas da própria empresa, e
  *     sempre cadastra rotas nela (o ADMIN informa `companyUuid`);
  *   - o FLEET_MANAGER só agenda viagens em rotas da própria empresa, com
- *     ônibus e motoristas dela.
+ *     ônibus e motoristas dela;
+ *   - o ADMIN e o FLEET_MANAGER só enxergam e alteram usuários da
+ *     própria empresa, e o gestor não cria nem promove um ADMIN.
  */
 export const PERMISSIONS = {
-  /** `/users` — todo o cadastro de usuários. */
-  userManage: ['ADMIN'],
+  /**
+   * `/users` — cadastro de usuários.
+   *
+   * O administrador e o gestor de frota administram os usuários da
+   * própria empresa; os demais perfis não entram.
+   */
+  userManage: ['ADMIN', 'FLEET_MANAGER'],
 
   /** `POST /companies` */
   companyCreate: ['ADMIN'],

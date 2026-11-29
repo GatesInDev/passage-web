@@ -5,7 +5,6 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { CompanySummary, FleetLookupService } from '../../../core/fleet/fleet-lookup.service';
 import { USER_ROLE_LABEL, UserRole } from '../../../core/models/user.model';
 import {
   Badge,
@@ -30,7 +29,7 @@ import {
   optionsOf,
   paginate
 } from '../../../shared';
-import { USER_ROLE_TONE, User } from '../user.model';
+import { USER_ROLE_TONE, User, assignableRoles } from '../user.model';
 import { UserService } from '../user.service';
 
 const PAGE_SIZE = 10;
@@ -38,8 +37,9 @@ const PAGE_SIZE = 10;
 /**
  * Listagem de usuários, com busca, filtros e as ações de cada linha.
  *
- * A tela inteira é de ADMIN — o `roleGuard` da rota e o próprio
- * controller da API garantem isso.
+ * Mostra os usuários da empresa de quem está operando — a API já
+ * devolve a lista recortada. Por isso não há coluna de empresa: seria a
+ * mesma em todas as linhas.
  */
 @Component({
   selector: 'app-user-list',
@@ -68,7 +68,6 @@ const PAGE_SIZE = 10;
 })
 export class UserList {
   private readonly service = inject(UserService);
-  private readonly fleet = inject(FleetLookupService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
@@ -85,8 +84,6 @@ export class UserList {
   protected readonly confirmOpen = signal(false);
   protected readonly busy = signal(false);
 
-  private readonly companies = signal<readonly CompanySummary[]>([]);
-
   protected readonly filters = inject(FormBuilder).group({
     search: [''],
     role: [null as UserRole | null],
@@ -97,7 +94,9 @@ export class UserList {
     initialValue: this.filters.getRawValue()
   });
 
-  protected readonly roleOptions = optionsOf(USER_ROLE_LABEL);
+  protected readonly roleOptions = optionsOf(USER_ROLE_LABEL).filter(option =>
+    assignableRoles(this.auth.hasAnyRole('ADMIN')).includes(option.value)
+  );
 
   protected readonly statusOptions: readonly SelectOption<'active' | 'inactive'>[] = [
     { value: 'active', label: 'Ativo' },
@@ -108,7 +107,6 @@ export class UserList {
     { key: 'name', header: 'Nome', style: 'strong' },
     { key: 'email', header: 'E-mail' },
     { key: 'role', header: 'Perfil', width: '11rem' },
-    { key: 'company', header: 'Empresa' },
     { key: 'status', header: 'Situação', width: '8rem' },
     { key: 'actions', header: 'Ações', align: 'right', width: '7rem' }
   ];
@@ -129,7 +127,7 @@ export class UserList {
         return false;
       }
 
-      return matchesSearch(search, [user.name, user.email, this.companyOf(user)]);
+      return matchesSearch(search, [user.name, user.email]);
     });
   });
 
@@ -137,26 +135,22 @@ export class UserList {
 
   constructor() {
     this.load();
-    this.loadCompanies();
 
     // Qualquer mudança de filtro devolve a listagem à primeira página.
     this.filters.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.page.set(1));
   }
 
-  /** Nome fantasia da empresa do usuário, ou um traço quando não há. */
-  protected companyOf(user: User): string {
-    if (user.companyUuid === null) {
-      return '';
-    }
-
-    const company = this.companies().find(item => item.id === user.companyUuid);
-
-    return company ? company.tradeName || company.corporateName : user.companyUuid;
-  }
-
   /** A própria conta: remover a si mesmo derrubaria a sessão em uso. */
   protected isSelf(user: User): boolean {
     return this.auth.user()?.id === user.id;
+  }
+
+  /**
+   * Só o administrador mexe na conta de outro administrador — a API
+   * recusa com 403, e aqui as ações nem aparecem.
+   */
+  protected canManage(user: User): boolean {
+    return user.role !== 'ADMIN' || this.auth.hasAnyRole('ADMIN');
   }
 
   protected clearFilters(): void {
@@ -203,14 +197,6 @@ export class UserList {
         this.loading.set(false);
         this.toast.error(apiErrorMessage(error));
       }
-    });
-  }
-
-  private loadCompanies(): void {
-    // As empresas só dão nome à coluna: falhando, fica o identificador.
-    this.fleet.companies().subscribe({
-      next: companies => this.companies.set(companies),
-      error: () => {}
     });
   }
 }
