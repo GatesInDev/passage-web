@@ -40,7 +40,8 @@ export class Shell {
     { label: 'Rotas', link: '/rotas', roles: PERMISSIONS.routeView },
     { label: 'Viagens', link: '/viagens', roles: PERMISSIONS.tripView },
     { label: 'Passagens', link: '/passagens', roles: PERMISSIONS.ticketList },
-    { label: 'Fiscal', link: '/documentos-fiscais', roles: PERMISSIONS.fiscalList }
+    { label: 'Fiscal', link: '/documentos-fiscais', roles: PERMISSIONS.fiscalList },
+    { label: 'Usuários', link: '/usuarios', roles: PERMISSIONS.userManage }
   ];
 
   protected logout(): void {
