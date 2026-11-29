@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-import { UserRole } from '../../../core/models/user.model';
+import { USER_ROLE_LABEL, UserRole } from '../../../core/models/user.model';
 import { Avatar } from '../avatar/avatar';
 import { Icon } from '../icon/icon';
 
@@ -32,7 +41,7 @@ export interface NavItem {
  *     [items]="modules"
  *     [role]="auth.user()?.role ?? null"
  *     [userName]="auth.user()?.email ?? ''"
- *     (userClick)="logout()"
+ *     (logout)="logout()"
  *   >
  *     <button app-button variant="dark" size="sm" type="button">Log de Auditoria</button>
  *   </app-topbar>
@@ -44,7 +53,11 @@ export interface NavItem {
   selector: 'app-topbar',
   imports: [RouterLink, RouterLinkActive, Avatar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: {
+    class: 'block',
+    '(document:click)': 'closeOnOutsideClick($event)',
+    '(document:keydown.escape)': 'closeAccountMenu()'
+  },
   templateUrl: './topbar.html'
 })
 export class Topbar {
@@ -62,8 +75,8 @@ export class Topbar {
   /** Clique no botão de menu, à esquerda da marca. */
   readonly menuClick = output<void>();
 
-  /** Clique no avatar do usuário. */
-  readonly userClick = output<void>();
+  /** "Sair" do menu da conta. Encerrar a sessão é de quem usa a barra. */
+  readonly logout = output<void>();
 
   protected readonly visibleItems = computed(() => {
     const role = this.role();
@@ -72,4 +85,44 @@ export class Topbar {
       item => item.roles === undefined || (role !== null && item.roles.includes(role))
     );
   });
+
+  /** Perfil por extenso, no menu da conta. */
+  protected readonly roleLabel = computed(() => {
+    const role = this.role();
+
+    return role === null ? '' : USER_ROLE_LABEL[role];
+  });
+
+  protected readonly accountOpen = signal(false);
+
+  private readonly account = viewChild<ElementRef<HTMLElement>>('account');
+
+  protected toggleAccountMenu(): void {
+    this.accountOpen.update(open => !open);
+  }
+
+  protected closeAccountMenu(): void {
+    this.accountOpen.set(false);
+  }
+
+  protected signOut(): void {
+    this.closeAccountMenu();
+    this.logout.emit();
+  }
+
+  /**
+   * Fecha o menu ao clicar fora dele. O clique no próprio avatar cai
+   * dentro de `account` e é tratado pelo botão, que alterna.
+   */
+  protected closeOnOutsideClick(event: Event): void {
+    if (!this.accountOpen()) {
+      return;
+    }
+
+    const container = this.account()?.nativeElement;
+
+    if (container && !container.contains(event.target as Node)) {
+      this.closeAccountMenu();
+    }
+  }
 }

@@ -22,7 +22,7 @@ import { Button, DataTable, TextField } from '../../shared';
 
 | Componente | Uso |
 |---|---|
-| `app-topbar` | Barra superior: marca, módulos (filtrados pelo perfil) e avatar |
+| `app-topbar` | Barra superior: marca, módulos (filtrados pelo perfil) e menu da conta |
 | `app-breadcrumb` | Trilha de navegação; o conteúdo projetado vai para a direita |
 | `app-page-header` | Título, descrição, selo de código e botões de ação |
 | `app-tabs` | Abas sublinhadas, com contagem opcional |
@@ -35,7 +35,7 @@ import { Button, DataTable, TextField } from '../../shared';
   [items]="modules"
   [role]="auth.user()?.role ?? null"
   [userName]="auth.user()?.email ?? ''"
-  (userClick)="logout()"
+  (logout)="logout()"
 />
 
 <app-breadcrumb [items]="[{ label: 'Passage', link: '/painel' }, { label: 'Rotas' }]">

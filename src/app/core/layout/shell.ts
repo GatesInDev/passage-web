@@ -21,7 +21,7 @@ import { AuthService } from '../auth/auth.service';
       [items]="modules"
       [role]="auth.user()?.role ?? null"
       [userName]="auth.user()?.email ?? ''"
-      (userClick)="logout()"
+      (logout)="logout()"
     />
 
     <main class="flex flex-1 flex-col">
