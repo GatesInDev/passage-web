@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+    tags: ['v*-alpha.*']
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passage-web
+          path: dist/web/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish alpha
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - uses: actions/download-artifact@v4
+        with:
+          name: passage-web
+          path: package
+      - name: Package release
+        run: |
+          cp README.md RELEASE.md CHANGELOG.md package/
+          cp -r deploy package/
+          mkdir release
+          cd package
+          zip -r "../release/passage-web-$GITHUB_REF_NAME.zip" .
+      - name: Publish prerelease with checksum
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum passage-web-*.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" passage-web-*.zip SHA256SUMS.txt --verify-tag --prerelease --title "Passage Web $GITHUB_REF_NAME" --notes-file ../RELEASE.md

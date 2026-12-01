@@ -90,11 +90,6 @@ export class TicketDetail {
     return current ? this.trips().find(trip => trip.id === current.tripId) : undefined;
   });
 
-  /**
-   * A passagem guarda só o identificador do assento. O número da
-   * poltrona está na frota, que a API abre a ADMIN e FLEET_MANAGER —
-   * para os demais a tela segue mostrando o identificador.
-   */
   protected readonly seat = signal<SeatSummary | null>(null);
 
   constructor() {
@@ -104,7 +99,7 @@ export class TicketDetail {
       const trip = this.trip();
       const ticket = this.ticket();
 
-      if (!trip || !ticket || !this.auth.hasAnyRole(...PERMISSIONS.fleetView)) {
+      if (!trip || !ticket || !this.auth.hasAnyRole(...PERMISSIONS.seatView)) {
         return;
       }
 
