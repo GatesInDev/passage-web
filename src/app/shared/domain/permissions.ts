@@ -35,7 +35,7 @@ export const PERMISSIONS = {
   userManage: ['ADMIN', 'FLEET_MANAGER'],
 
   /** `POST /companies` */
-  companyCreate: ['ADMIN'],
+  companyCreate: [],
   /** `GET /companies/{id}` */
   companyView: ['ADMIN', 'FLEET_MANAGER'],
   /** `PATCH /companies/{id}` */
@@ -53,6 +53,7 @@ export const PERMISSIONS = {
 
   /** `GET /companies`, `/buses` e `/drivers` — listagens da frota. */
   fleetView: ['ADMIN', 'FLEET_MANAGER'],
+  seatView: ['ADMIN', 'FLEET_MANAGER', 'TICKET_SELLER'],
 
   /** `GET /tickets` */
   ticketList: ['ADMIN', 'TICKET_SELLER'],
